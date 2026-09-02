@@ -321,5 +321,5 @@ export const en = {
   footer_portals: 'User Portals',
   footer_legal: 'Legal & Governance',
   footer_gov_notice: 'Official GI Provenance Registry System',
-  footer_copyright: '© 2024 AuthentiCraft. Smart India Hackathon 2024.'
+  footer_copyright: '© 2024 AuthentiCraft.'
 };
