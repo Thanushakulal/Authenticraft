@@ -7,7 +7,6 @@ import type { Product } from '../types';
 import { storageDB } from '../utils/storage';
 import { useAuth } from '../context/AuthContext';
 import { 
-  ShieldCheck, 
   QrCode, 
   Sparkles, 
   UserCheck, 

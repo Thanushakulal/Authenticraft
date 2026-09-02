@@ -28,6 +28,15 @@ export const MyProductsPage: React.FC = () => {
     fetchProducts();
   }, [user]);
 
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
+        <div className="w-10 h-10 border-4 border-heritage-terracotta border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p className="text-xs text-slate-500 font-mono">Loading My Products...</p>
+      </div>
+    );
+  }
+
   const filteredProducts = products.filter(
     (p) =>
       p.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||

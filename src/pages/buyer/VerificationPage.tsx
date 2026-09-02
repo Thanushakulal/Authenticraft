@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import type { Product } from '../../types';
-import { StatusBadge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { DigitalCertificateCard } from '../../components/buyer/DigitalCertificateCard';
 import { AiImageComparer } from '../../components/buyer/AiImageComparer';
@@ -10,7 +9,6 @@ import { PhysicalTagWidget } from '../../components/buyer/PhysicalTagWidget';
 import { QRScannerModal } from '../../components/buyer/QRScannerModal';
 import { useAuth } from '../../context/AuthContext';
 import { 
-  ShieldCheck, 
   MapPin, 
   UserCheck, 
   Calendar, 
@@ -26,7 +24,6 @@ import {
 
 export const VerificationPage: React.FC = () => {
   const { t } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const productIdQuery = searchParams.get('productId') || 'AC-KA-1001';
 

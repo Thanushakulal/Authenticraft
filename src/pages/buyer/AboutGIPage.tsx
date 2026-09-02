@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, ShieldCheck, Landmark, Globe, CheckCircle2 } from 'lucide-react';
+import { Award, ShieldCheck, Landmark, Globe } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const AboutGIPage: React.FC = () => {

@@ -17,9 +17,10 @@ export const blockchainService = {
 
   verifyTransactionOnChain: async (txHash: string): Promise<{ isVerified: boolean; blockNumber: number; timestamp: string }> => {
     await simulateNetworkDelay(400);
+    const isValidHash = typeof txHash === 'string' && txHash.trim().length > 0 && txHash.startsWith('0x');
     return {
-      isVerified: true,
-      blockNumber: 4892014,
+      isVerified: isValidHash,
+      blockNumber: isValidHash ? 4892014 : 0,
       timestamp: new Date().toISOString()
     };
   }

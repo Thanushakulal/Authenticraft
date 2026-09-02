@@ -10,13 +10,7 @@ import { ProductApprovalModal } from '../../components/admin/ProductApprovalModa
 import { ErrorBoundary } from '../../components/common/ErrorBoundary';
 import { useAuth } from '../../context/AuthContext';
 import { 
-  Users, 
-  Package, 
-  CheckCircle2, 
-  Clock, 
   AlertTriangle, 
-  Search, 
-  ArrowRight,
   ShieldCheck,
   RefreshCw
 } from 'lucide-react';

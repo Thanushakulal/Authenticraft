@@ -4,11 +4,14 @@ import { simulateNetworkDelay } from './apiConfig';
 
 export interface RegisterArtisanPayload {
   name: string;
+  email?: string;
+  password?: string;
   phone: string;
   location: string;
   craft: string;
   giCategory: string;
   identificationDetails?: string;
+  idProofDetails?: string;
   profileImage?: string;
   language?: string;
 }
@@ -57,13 +60,13 @@ export const authService = {
       verificationStatus: 'Approved',
       createdAt: new Date().toISOString().split('T')[0],
       language: payload.language || 'English',
-      idProofDetails: payload.identificationDetails || 'Aadhaar Verified'
+      idProofDetails: payload.idProofDetails || payload.identificationDetails || 'Aadhaar Verified'
     };
 
     const newUser: User = {
       id: `usr-${Date.now()}`,
       name: payload.name,
-      email: `${payload.name.toLowerCase().replace(/\s+/g, '')}@authenticraft.org`,
+      email: payload.email || `${payload.name.toLowerCase().replace(/\s+/g, '')}@authenticraft.org`,
       role: 'artisan',
       artisanId: newArtisanId,
       phone: payload.phone,
@@ -106,11 +109,11 @@ export const authService = {
 
   forgotPassword: async (email: string): Promise<boolean> => {
     await simulateNetworkDelay(400);
-    return true;
+    return !!email && email.includes('@');
   },
 
   resetPassword: async (token: string, newPassword: string): Promise<boolean> => {
     await simulateNetworkDelay(400);
-    return true;
+    return !!token && !!newPassword && newPassword.length >= 6;
   }
 };

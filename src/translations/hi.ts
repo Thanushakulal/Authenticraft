@@ -312,6 +312,7 @@ export const hi: typeof en = {
   btn_replace: 'चित्र बदलें',
   btn_confirm: 'कार्रवाई की पुष्टि करें',
   btn_clear: 'साफ़ करें',
+  btn_inspect_forensic: 'फॉरेंसिक रिपोर्ट की जांच करें',
   empty_no_data: 'कोई डेटा उपलब्ध नहीं है',
   translation_loading: 'पाठ का अनुवाद किया जा रहा है...',
   translation_unavailable: 'एआई अनुवाद उपलब्ध नहीं है (बैकएंड सेवा आवश्यक)।',

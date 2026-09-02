@@ -310,6 +310,7 @@ export const en = {
   btn_replace: 'Replace Image',
   btn_confirm: 'Confirm Action',
   btn_clear: 'Clear',
+  btn_inspect_forensic: 'Inspect Forensic Report',
   empty_no_data: 'No data available',
   translation_loading: 'Translating text...',
   translation_unavailable: 'AI translation unavailable (backend /api/translation endpoint required).',

@@ -312,6 +312,7 @@ export const kn: typeof en = {
   btn_replace: 'ಚಿತ್ರ ಬದಲಾಯಿಸಿ',
   btn_confirm: 'ಕ್ರಿಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ',
   btn_clear: 'ತೆರವುಗೊಳಿಸಿ',
+  btn_inspect_forensic: 'ಫೊರೆನ್ಸಿಕ್ ವರದಿ ಪರಿಶೀಲಿಸಿ',
   empty_no_data: 'ಯಾವುದೇ ಡೇಟಾ ಲಭ್ಯವಿಲ್ಲ',
   translation_loading: 'ಪಠ್ಯವನ್ನು ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ...',
   translation_unavailable: 'ಎಐ ಅನುವಾದ ಲಭ್ಯವಿಲ್ಲ (ಬ್ಯಾಕೆಂಡ್ ಸೇವೆ ಅಗತ್ಯವಿದೆ).',

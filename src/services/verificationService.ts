@@ -30,18 +30,26 @@ export const verificationService = {
       ? product.productImages 
       : ['https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&q=80&w=800'];
 
-    const aiResult = await aiService.analyzeProductSimilarity(refImages, payload.buyerUploadedImage);
+    // Pass all 3 required arguments (productId, registeredImages, buyerImage)
+    const aiResult = await aiService.analyzeProductSimilarity(
+      payload.productId,
+      refImages,
+      payload.buyerUploadedImage
+    );
 
     const isQrValid = !!product;
     const isBlockchainVerified = !!product && product.verificationStatus === 'Approved';
+    const score = (aiResult && typeof aiResult.similarityScore === 'number') ? aiResult.similarityScore : 0;
 
     let finalResult: FinalVerificationResult;
     if (!isQrValid) {
       finalResult = 'Unverified Product';
-    } else if (aiResult.similarityScore >= 75 && isBlockchainVerified) {
+    } else if (aiResult.serviceConnected && score >= 75 && isBlockchainVerified) {
       finalResult = 'Likely Authentic';
-    } else {
+    } else if (aiResult.serviceConnected && score < 75) {
       finalResult = 'Possible Mismatch';
+    } else {
+      finalResult = 'Unverified Product';
     }
 
     const newVerification: Verification = {
@@ -51,7 +59,7 @@ export const verificationService = {
       date: new Date().toISOString(),
       qrVerificationStatus: isQrValid ? 'Valid' : 'Invalid',
       blockchainVerificationStatus: isBlockchainVerified ? 'Verified' : 'Not Verified',
-      aiSimilarityScore: aiResult.similarityScore,
+      aiSimilarityScore: score,
       finalResult,
       buyerUploadedImage: payload.buyerUploadedImage,
       nfcTagDetected: payload.nfcTagDetected ?? true

@@ -6,7 +6,7 @@ import { StatusBadge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { DigitalCertificateCard } from '../../components/buyer/DigitalCertificateCard';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowLeft, MapPin, Calendar, QrCode, Lock, ShieldCheck, FileText } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const ArtisanProductDetailPage: React.FC = () => {
   const { t } = useAuth();

@@ -312,7 +312,8 @@ export const ml: typeof en = {
   btn_replace: 'മാറ്റുക',
   btn_confirm: 'ഉറപ്പാക്കുക',
   btn_clear: 'വ്യക്തമാക്കുക',
-  empty_no_data: 'വിവര ലഭ്യമല്ല',
+  btn_inspect_forensic: 'ഫോറൻസിക് റിപ്പോർട്ട് പരിശോധിക്കുക',
+  empty_no_data: 'വിവരങ്ങൾ ഒന്നും ലഭ്യമല്ല',
   translation_loading: 'തർജ്ജമ ചെയ്യുന്നു...',
   translation_unavailable: 'എഐ തർജ്ജമ ലഭ്യമല്ല (ബാക്കെൻഡ് സേവനം ആവശ്യമാണ്).',
 

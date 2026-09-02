@@ -5,7 +5,7 @@ import { productService } from '../../services/productService';
 import { Button } from '../../components/common/Button';
 import { ImageUploader } from '../../components/artisan/ImageUploader';
 import { VoiceInputModal } from '../../components/artisan/VoiceInputModal';
-import { PlusCircle, Mic, CheckCircle2, Package, Sparkles } from 'lucide-react';
+import { PlusCircle, Mic, CheckCircle2, Package } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 
 export const AddProductPage: React.FC = () => {

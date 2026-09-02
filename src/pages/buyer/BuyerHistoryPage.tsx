@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { verificationService } from '../../services/verificationService';
 import type { Verification } from '../../types';
 import { StatusBadge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { QRScannerModal } from '../../components/buyer/QRScannerModal';
 import { useAuth } from '../../context/AuthContext';
-import { FileText, QrCode, Search, ShieldCheck, ArrowRight } from 'lucide-react';
+import { FileText, QrCode, ArrowRight } from 'lucide-react';
 
 export const BuyerHistoryPage: React.FC = () => {
   const { t } = useAuth();
@@ -27,6 +27,15 @@ export const BuyerHistoryPage: React.FC = () => {
     };
     fetchHistory();
   }, []);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
+        <div className="w-10 h-10 border-4 border-heritage-terracotta border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p className="text-xs text-slate-500 font-mono">Loading History...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">

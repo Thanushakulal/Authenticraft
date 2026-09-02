@@ -5,6 +5,7 @@ import { productService } from './productService';
 
 export interface SubmitReportPayload {
   productId: string;
+  productName?: string;
   reason: string;
   description: string;
   reportImage?: string;
@@ -14,6 +15,10 @@ export const reportService = {
   getCounterfeitReports: async (): Promise<Report[]> => {
     await simulateNetworkDelay(300);
     return storageDB.getReports();
+  },
+
+  getReports: async (): Promise<Report[]> => {
+    return reportService.getCounterfeitReports();
   },
 
   getReportById: async (reportId: string): Promise<Report | null> => {
@@ -30,7 +35,7 @@ export const reportService = {
     const newReport: Report = {
       reportId: `REP-2024-${Math.floor(100 + Math.random() * 900)}`,
       productId: payload.productId,
-      productName: product?.productName || 'Handicraft Product',
+      productName: payload.productName || product?.productName || 'Handicraft Product',
       reason: payload.reason,
       description: payload.description,
       reportImage: payload.reportImage || 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=600',
@@ -44,6 +49,10 @@ export const reportService = {
     reports.unshift(newReport);
     storageDB.saveReports(reports);
     return newReport;
+  },
+
+  submitReport: async (payload: SubmitReportPayload): Promise<Report> => {
+    return reportService.submitCounterfeitReport(payload);
   },
 
   updateReportStatus: async (reportId: string, status: ReportStatus, adminNotes?: string): Promise<Report> => {

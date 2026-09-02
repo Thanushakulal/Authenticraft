@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, X, Camera, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
+import { Upload, X, Camera, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 
 interface ImageUploaderProps {

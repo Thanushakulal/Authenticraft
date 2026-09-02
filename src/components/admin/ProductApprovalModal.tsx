@@ -3,7 +3,7 @@ import type { Product } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/Badge';
-import { CheckCircle2, XCircle, AlertCircle, ShieldCheck, MapPin, User, Tag, Calendar, Eye } from 'lucide-react';
+import { CheckCircle2, XCircle, AlertCircle, MapPin, User, Tag } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { useNotification } from '../../context/NotificationContext';
 
@@ -11,14 +11,16 @@ interface ProductApprovalModalProps {
   product: Product | null;
   isOpen: boolean;
   onClose: () => void;
-  onUpdated: () => void;
+  onUpdated?: () => void;
+  onApprovalComplete?: () => void;
 }
 
 export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
   product,
   isOpen,
   onClose,
-  onUpdated
+  onUpdated,
+  onApprovalComplete
 }) => {
   const { showToast } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
@@ -34,12 +36,17 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
 
   const activeImage = selectedImage || images[0];
 
+  const handleNotifyUpdated = () => {
+    if (onUpdated) onUpdated();
+    if (onApprovalComplete) onApprovalComplete();
+  };
+
   const handleApprove = async () => {
     setIsLoading(true);
     try {
       await productService.approveProduct(product.productId);
-      showToast('Product Approved!', `${product.productName} is now ready for Polygon Blockchain Certification.`, 'success');
-      onUpdated();
+      showToast('Product Approved!', `Issued Polygon Blockchain Certificate for ${product.productName}.`, 'success');
+      handleNotifyUpdated();
       onClose();
     } finally {
       setIsLoading(false);
@@ -51,7 +58,7 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
     try {
       await productService.rejectProduct(product.productId, actionReason);
       showToast('Product Rejected', 'Rejection notice sent to artisan.', 'error');
-      onUpdated();
+      handleNotifyUpdated();
       onClose();
     } finally {
       setIsLoading(false);
@@ -63,7 +70,7 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
     try {
       await productService.requestProductCorrection(product.productId, actionReason);
       showToast('Correction Requested', 'Artisan requested to resubmit clearer detail photos.', 'warning');
-      onUpdated();
+      handleNotifyUpdated();
       onClose();
     } finally {
       setIsLoading(false);
@@ -90,134 +97,118 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
                 <button
                   key={i}
                   onClick={() => setSelectedImage(img)}
-                  className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
-                    activeImage === img ? 'border-heritage-terracotta scale-105 shadow' : 'border-slate-200 opacity-70 hover:opacity-100'
+                  className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                    activeImage === img ? 'border-heritage-terracotta scale-95 shadow-md' : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`Angle ${i + 1}`} className="w-full h-full object-cover" />
+                  <img src={img} alt={`Slot ${i}`} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-slate-500 font-mono">
-              Total {images.length} multi-angle reference photos uploaded by artisan for AI baseline matching.
-            </p>
           </div>
 
-          {/* Product & Artisan Metadata */}
+          {/* Product Details & GI Metadata */}
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between">
-              <StatusBadge status={product.verificationStatus} size="lg" />
-              <span className="text-[10px] text-slate-400 font-mono">Created: {product.createdAt}</span>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <span className="font-mono text-slate-500 uppercase">{product.giCategory}</span>
+              <StatusBadge status={product.verificationStatus} />
             </div>
 
             <div>
-              <h3 className="text-xl font-heritage font-bold text-slate-900">{product.productName}</h3>
-              <p className="text-xs text-heritage-terracotta font-mono font-semibold mt-0.5">{product.productId}</p>
+              <h2 className="text-lg font-heritage font-bold text-slate-900">{product.productName}</h2>
+              <p className="text-[11px] text-slate-500 font-mono">Submitted: {product.creationDate}</p>
             </div>
 
-            <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 space-y-2">
+            <div className="space-y-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
               <div className="flex items-center gap-2 text-slate-700">
-                <Tag className="w-4 h-4 text-heritage-terracotta shrink-0" />
-                <span>GI Category: <strong className="text-slate-900">{product.giCategory}</strong></span>
+                <User className="w-4 h-4 text-heritage-terracotta" />
+                <span>Artisan: <strong>{product.artisanName || 'Master Artisan'}</strong> ({product.artisanId})</span>
               </div>
               <div className="flex items-center gap-2 text-slate-700">
-                <MapPin className="w-4 h-4 text-heritage-terracotta shrink-0" />
-                <span>Origin: <strong className="text-slate-900">{product.origin}</strong></span>
+                <MapPin className="w-4 h-4 text-slate-400" />
+                <span>Origin: <strong>{product.origin}</strong></span>
               </div>
               <div className="flex items-center gap-2 text-slate-700">
-                <User className="w-4 h-4 text-heritage-terracotta shrink-0" />
-                <span>Artisan: <strong className="text-slate-900">{product.artisanName || 'Master Artisan'}</strong> ({product.artisanId})</span>
+                <Tag className="w-4 h-4 text-amber-500" />
+                <span>GI Registry: <strong>{product.giCategory}</strong></span>
               </div>
             </div>
 
-            <div>
-              <span className="font-bold text-slate-800 uppercase tracking-wider block mb-1 text-[11px]">Craft Description</span>
-              <p className="text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div className="space-y-1">
+              <span className="font-semibold text-slate-700 block">Artisan Description:</span>
+              <p className="text-slate-600 leading-relaxed bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 max-h-32 overflow-y-auto">
                 {product.description}
               </p>
             </div>
-
-            {/* Approval Callout Status */}
-            {product.verificationStatus === 'Approved' ? (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Ready for Polygon Blockchain Certification & Digital Certificate Issue
-              </div>
-            ) : (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Pending GI Authority Verification Approval</span>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Reason Text Input for Reject/Correction */}
+        {/* Reason / Feedback input form */}
         {showReasonInput && (
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-300 space-y-2 animate-fade-in">
-            <label className="text-xs font-bold text-slate-800 block">
-              {showReasonInput === 'reject' ? 'Reason for Rejection:' : 'Specify Corrections Required:'}
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3 text-xs animate-slide-up">
+            <label className="font-bold text-slate-800 block">
+              {showReasonInput === 'reject' ? 'Specify Reason for Rejection:' : 'Specify Corrections Required by Artisan:'}
             </label>
             <textarea
-              rows={2}
               value={actionReason}
               onChange={(e) => setActionReason(e.target.value)}
-              placeholder="e.g. GI seal mark unclear in reference photos..."
-              className="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-heritage-terracotta"
+              placeholder={showReasonInput === 'reject' ? 'e.g. Photo resolution too low or non-authentic craft dyes...' : 'e.g. Please re-upload clearer side angle photo...'}
+              rows={2}
+              className="w-full p-2.5 rounded-xl border border-amber-300 focus:ring-2 focus:ring-heritage-terracotta"
             />
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setShowReasonInput(null)}>
+              <Button variant="ghost" size="sm" onClick={() => setShowReasonInput(null)}>
                 Cancel
               </Button>
               <Button
+                variant={showReasonInput === 'reject' ? 'primary' : 'gold'}
                 size="sm"
-                variant={showReasonInput === 'reject' ? 'danger' : 'outline'}
                 onClick={showReasonInput === 'reject' ? handleReject : handleCorrection}
                 isLoading={isLoading}
               >
-                Submit Action
+                Confirm {showReasonInput === 'reject' ? 'Rejection' : 'Correction Request'}
               </Button>
             </div>
           </div>
         )}
 
-        {/* Admin Action Buttons */}
+        {/* Action Controls */}
         {!showReasonInput && (
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100">
-            <Button variant="ghost" onClick={onClose}>
-              Close Inspector
-            </Button>
-            {product.verificationStatus !== 'Rejected' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <div className="flex gap-2">
               <Button
-                variant="danger"
+                variant="outline"
                 size="sm"
+                className="text-red-600 border-red-200 hover:bg-red-50"
                 onClick={() => setShowReasonInput('reject')}
                 icon={<XCircle className="w-4 h-4" />}
               >
                 Reject Product
               </Button>
-            )}
-            {product.verificationStatus !== 'Approved' && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowReasonInput('correct')}
-                  icon={<AlertCircle className="w-4 h-4" />}
-                >
-                  Request Correction
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={handleApprove}
-                  isLoading={isLoading}
-                  icon={<ShieldCheck className="w-4 h-4" />}
-                >
-                  Approve Product (Ready for Blockchain)
-                </Button>
-              </>
-            )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowReasonInput('correct')}
+                icon={<AlertCircle className="w-4 h-4" />}
+              >
+                Request Correction
+              </Button>
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                Close
+              </Button>
+              <Button
+                variant="gold"
+                size="sm"
+                onClick={handleApprove}
+                isLoading={isLoading}
+                icon={<CheckCircle2 className="w-4 h-4 text-slate-900" />}
+              >
+                Approve & Issue Polygon Certificate
+              </Button>
+            </div>
           </div>
         )}
       </div>

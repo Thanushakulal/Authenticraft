@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
-import { UserCheck, MapPin, Phone, Award, Globe, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 
 export const ArtisanProfilePage: React.FC = () => {

@@ -5,7 +5,7 @@ import { StatusBadge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ProductApprovalModal } from '../../components/admin/ProductApprovalModal';
 import { ErrorBoundary } from '../../components/common/ErrorBoundary';
-import { Package, Search, ShieldCheck, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Search, ShieldCheck, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const AdminProductsPageContent: React.FC = () => {

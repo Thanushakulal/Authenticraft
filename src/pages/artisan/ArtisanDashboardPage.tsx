@@ -31,6 +31,15 @@ export const ArtisanDashboardPage: React.FC = () => {
     fetchProducts();
   }, [user]);
 
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
+        <div className="w-10 h-10 border-4 border-heritage-terracotta border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p className="text-xs text-slate-500 font-mono">Loading Artisan Dashboard...</p>
+      </div>
+    );
+  }
+
   // Requirement #1: If no artisan profile is logged in/registered, show explicit empty state!
   if (!user || (user.role === 'artisan' && !user.artisanId && !storageDB.isDemoMode())) {
     return (

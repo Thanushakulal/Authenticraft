@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { QrCode, Zap, ZapOff, Sparkles, Camera, ArrowRight, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { QrCode, Sparkles, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';

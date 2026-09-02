@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../common/Button';
-import { Radio, ShieldCheck, Cpu, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Radio, ShieldCheck, Cpu, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { iotService, type NfcScanResult } from '../../services/iotService';
 
 interface PhysicalTagWidgetProps {
