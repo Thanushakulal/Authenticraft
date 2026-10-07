@@ -1,29 +1,56 @@
 import path from 'path';
 import fs from 'fs';
 import { AutoProcessor, CLIPVisionModelWithProjection, RawImage } from '@xenova/transformers';
-import { IProduct } from '../models/Product.js';
+import { Product, IProduct } from '../models/Product.js';
 
 export interface ViewComparison {
   viewType: string;
   similarityScore: number;
 }
 
-export interface AiComparisonResult {
+export interface MatchedView {
+  viewType: string;
+  score: number;
+}
+
+export interface RankedProductMatch {
+  productId: string;
+  productName: string;
+  artisanName: string;
+  giCategory: string;
+  placeOfOrigin: string;
+  score: number;
+  matchedReferenceViews: MatchedView[];
+}
+
+export interface CorpusSearchQueryResult {
   success: boolean;
   serviceConnected: boolean;
-  overallSimilarityScore: number;
-  averageScore: number;
-  bestMatchView: string;
-  viewComparisons: ViewComparison[];
-  assessment: 'Strong Visual Match' | 'Moderate Visual Match' | 'Inconclusive' | 'Possible Mismatch';
-  message: string;
+  qrProduct: {
+    productId: string;
+    productName: string;
+    artisanName: string;
+    giCategory: string;
+    placeOfOrigin: string;
+    visualScore: number;
+  };
+  bestVisualMatch: {
+    productId: string;
+    productName: string;
+    artisanName: string;
+    giCategory: string;
+    score: number;
+    qrProductIsBestMatch: boolean;
+    assessment: string;
+    message: string;
+  };
+  topMatches: RankedProductMatch[];
   disclaimer: string;
 }
 
 class AiVerificationService {
   private processor: any = null;
   private model: any = null;
-  private isInitializing: boolean = false;
   private initPromise: Promise<void> | null = null;
 
   private async init(): Promise<void> {
@@ -49,15 +76,13 @@ class AiVerificationService {
     return this.initPromise;
   }
 
-  /**
-   * Check whether AI model runtime is ready or available.
-   */
   public isAvailable(): boolean {
     return !!(this.processor && this.model);
   }
 
   /**
-   * Convert image buffer/file into normalized 512-dimensional CLIP feature embedding.
+   * Convert query image buffer into normalized 512-dimensional CLIP feature vector.
+   * Note: The buyer's query image is processed strictly in-memory and NEVER saved to DB.
    */
   public async generateEmbeddingFromBuffer(imageBuffer: Buffer): Promise<number[]> {
     await this.init();
@@ -66,7 +91,6 @@ class AiVerificationService {
       throw new Error('Invalid image buffer provided');
     }
 
-    // Use RawImage.fromBlob for pure JS image parsing (supports JPG, PNG, WEBP)
     const pureAb = new ArrayBuffer(imageBuffer.length);
     new Uint8Array(pureAb).set(imageBuffer);
     const blob = new Blob([pureAb]);
@@ -76,7 +100,6 @@ class AiVerificationService {
 
     const rawVector: Float32Array = image_embeds.data;
 
-    // L2 Normalize Vector
     let normSq = 0;
     for (let i = 0; i < rawVector.length; i++) {
       normSq += rawVector[i] * rawVector[i];
@@ -111,121 +134,143 @@ class AiVerificationService {
     if (denominator === 0) return 0;
 
     const cosSim = dotProduct / denominator;
-    // Map cosine similarity to 0-100 percentage
     const clampedScore = Math.max(0, Math.min(100, cosSim * 100));
     return Math.round(clampedScore * 10) / 10;
   }
 
   /**
-   * Compare a buyer uploaded product image against ALL registered reference images of an approved product.
+   * Compare physical buyer query image against the APPROVED reference image corpus in MongoDB.
+   * Only products with status === "approved" participate in matching.
+   * Cached embeddings on Product.images[].embedding are reused to avoid redundant CLIP generation.
    */
-  public async compareBuyerImageAgainstProduct(
-    product: IProduct,
-    buyerImageBuffer: Buffer
-  ): Promise<AiComparisonResult> {
+  public async searchApprovedCorpus(
+    targetProductId: string,
+    queryImageBuffer: Buffer
+  ): Promise<CorpusSearchQueryResult> {
     await this.init();
 
-    // Step 1: Generate embedding for buyer image
-    const buyerEmbedding = await this.generateEmbeddingFromBuffer(buyerImageBuffer);
+    // 1. Generate query embedding for buyer's captured physical product (In-memory, NOT saved to DB)
+    const queryEmbedding = await this.generateEmbeddingFromBuffer(queryImageBuffer);
 
-    // Step 2: Compare against ALL approved reference images
-    const viewComparisons: ViewComparison[] = [];
-    let isDbUpdated = false;
+    // 2. Fetch ALL approved products with reference images from MongoDB
+    const approvedProducts = await Product.find({ status: 'approved' }).populate('artisanId', 'fullName preferredLanguage');
 
-    for (const refImg of product.images) {
-      let refEmbedding = refImg.embedding;
+    const matchedProducts: RankedProductMatch[] = [];
 
-      // If pre-computed embedding is missing, generate on-the-fly from file
-      if (!refEmbedding || refEmbedding.length !== 512) {
-        const relativePath = refImg.url.startsWith('/') ? refImg.url.slice(1) : refImg.url;
-        const filePath = path.join(process.cwd(), relativePath);
+    for (const prod of approvedProducts) {
+      if (!prod.images || prod.images.length === 0) continue;
 
-        if (fs.existsSync(filePath)) {
-          try {
-            const refBuffer = fs.readFileSync(filePath);
-            refEmbedding = await this.generateEmbeddingFromBuffer(refBuffer);
-            refImg.embedding = refEmbedding;
-            isDbUpdated = true;
-          } catch (err) {
-            console.warn(`⚠️ Could not generate embedding for reference image ${refImg.url}:`, err);
+      const viewScores: MatchedView[] = [];
+      let isDbUpdated = false;
+
+      for (const refImg of prod.images) {
+        let refEmbedding = refImg.embedding;
+
+        // If precomputed reference embedding is missing, generate & cache on Product.images[].embedding
+        if (!refEmbedding || refEmbedding.length !== 512) {
+          const relativePath = refImg.url.startsWith('/') ? refImg.url.slice(1) : refImg.url;
+          const filePath = path.join(process.cwd(), relativePath);
+
+          if (fs.existsSync(filePath)) {
+            try {
+              const refBuffer = fs.readFileSync(filePath);
+              refEmbedding = await this.generateEmbeddingFromBuffer(refBuffer);
+              refImg.embedding = refEmbedding;
+              isDbUpdated = true;
+            } catch (err) {
+              console.warn(`⚠️ [AiVerificationService] Could not generate embedding for reference ${refImg.url}:`, err);
+            }
           }
+        }
+
+        if (refEmbedding && refEmbedding.length === 512) {
+          const sim = this.calculateCosineSimilarity(queryEmbedding, refEmbedding);
+          viewScores.push({
+            viewType: refImg.viewType,
+            score: sim
+          });
         }
       }
 
-      if (refEmbedding && refEmbedding.length === 512) {
-        const score = this.calculateCosineSimilarity(buyerEmbedding, refEmbedding);
-        viewComparisons.push({
-          viewType: refImg.viewType,
-          similarityScore: score
+      // Save precomputed reference embeddings to MongoDB if newly cached
+      if (isDbUpdated) {
+        try {
+          await prod.save();
+        } catch (saveErr) {
+          console.warn(`⚠️ Could not save cached embeddings for product ${prod._id}:`, saveErr);
+        }
+      }
+
+      if (viewScores.length > 0) {
+        // Product visual score is the maximum similarity across all registered views for this product
+        const maxScore = Math.max(...viewScores.map(v => v.score));
+        const artisanObj = prod.artisanId as any;
+
+        matchedProducts.push({
+          productId: prod._id.toString(),
+          productName: prod.productName,
+          artisanName: artisanObj?.fullName || 'Master Artisan',
+          giCategory: prod.giCategory,
+          placeOfOrigin: prod.placeOfOrigin,
+          score: maxScore,
+          matchedReferenceViews: viewScores.sort((a, b) => b.score - a.score)
         });
       }
     }
 
-    // Save precomputed reference embeddings to DB if newly generated
-    if (isDbUpdated) {
-      try {
-        await product.save();
-      } catch (saveErr) {
-        console.warn('⚠️ Non-critical: Could not save reference embeddings to product model:', saveErr);
-      }
-    }
+    // Sort all matched approved products descending by visual score
+    matchedProducts.sort((a, b) => b.score - a.score);
 
-    if (viewComparisons.length === 0) {
-      return {
-        success: false,
-        serviceConnected: true,
-        overallSimilarityScore: 0,
-        averageScore: 0,
-        bestMatchView: 'none',
-        viewComparisons: [],
-        assessment: 'Inconclusive',
-        message: 'Could not process registered reference images for this product.',
-        disclaimer: 'Visual similarity is supporting evidence and should be evaluated alongside GI Admin approval and blockchain registration.'
-      };
-    }
+    // Identify target product identified by QR
+    const qrProductMatch = matchedProducts.find(p => p.productId === targetProductId) || {
+      productId: targetProductId,
+      productName: 'QR Product',
+      artisanName: 'Master Artisan',
+      giCategory: 'Authentic GI Handicraft',
+      placeOfOrigin: 'Karnataka',
+      score: 0,
+      matchedReferenceViews: []
+    };
 
-    // Step 3: Find maximum similarity across all registered views
-    let maxScore = -1;
-    let bestView = viewComparisons[0].viewType;
-    let totalScore = 0;
+    // Identify top visual match across approved reference corpus
+    const bestMatch = matchedProducts.length > 0 ? matchedProducts[0] : qrProductMatch;
 
-    for (const comp of viewComparisons) {
-      totalScore += comp.similarityScore;
-      if (comp.similarityScore > maxScore) {
-        maxScore = comp.similarityScore;
-        bestView = comp.viewType;
-      }
-    }
+    const qrProductIsBestMatch = (bestMatch.productId === targetProductId) ||
+      (Math.abs(bestMatch.score - qrProductMatch.score) < 0.5 && qrProductMatch.score > 0);
 
-    const averageScore = Math.round((totalScore / viewComparisons.length) * 10) / 10;
+    let assessment: string;
+    let message: string;
 
-    // Cautious visual match assessment categories based on empirical CLIP similarity score bands
-    let assessment: 'Strong Visual Match' | 'Moderate Visual Match' | 'Inconclusive' | 'Possible Mismatch';
-    let messageStr = '';
-
-    if (maxScore >= 80) {
-      assessment = 'Strong Visual Match';
-      messageStr = `Strong visual similarity detected (${maxScore}%) matching registered ${bestView} view.`;
-    } else if (maxScore >= 65) {
-      assessment = 'Moderate Visual Match';
-      messageStr = `Moderate visual similarity detected (${maxScore}%) matching registered ${bestView} view.`;
-    } else if (maxScore >= 50) {
-      assessment = 'Inconclusive';
-      messageStr = `Inconclusive visual similarity (${maxScore}%). Lighting, camera angle, or craft variation may affect visual match.`;
+    if (qrProductIsBestMatch) {
+      assessment = 'QR Identity and Visual Match Agree';
+      message = `Physical product visually matches the registered reference images for "${qrProductMatch.productName}" (${qrProductMatch.score}% similarity).`;
     } else {
-      assessment = 'Possible Mismatch';
-      messageStr = `Low visual similarity (${maxScore}%). Physical item visually deviates from registered artisan reference images.`;
+      assessment = 'Possible Product Mismatch';
+      message = `QR identifies "${qrProductMatch.productName}", but physical product shows stronger visual similarity to "${bestMatch.productName}" (${bestMatch.score}% vs ${qrProductMatch.score}%).`;
     }
 
     return {
       success: true,
       serviceConnected: true,
-      overallSimilarityScore: maxScore,
-      averageScore,
-      bestMatchView: bestView,
-      viewComparisons,
-      assessment,
-      message: messageStr,
+      qrProduct: {
+        productId: qrProductMatch.productId,
+        productName: qrProductMatch.productName,
+        artisanName: qrProductMatch.artisanName,
+        giCategory: qrProductMatch.giCategory,
+        placeOfOrigin: qrProductMatch.placeOfOrigin,
+        visualScore: qrProductMatch.score
+      },
+      bestVisualMatch: {
+        productId: bestMatch.productId,
+        productName: bestMatch.productName,
+        artisanName: bestMatch.artisanName,
+        giCategory: bestMatch.giCategory,
+        score: bestMatch.score,
+        qrProductIsBestMatch,
+        assessment,
+        message
+      },
+      topMatches: matchedProducts.slice(0, 5),
       disclaimer: 'Visual similarity is supporting evidence and should be evaluated alongside GI Admin approval and blockchain verification.'
     };
   }

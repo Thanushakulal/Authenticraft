@@ -310,19 +310,19 @@ export const analyzeProductImage = async (
       return;
     }
 
-    // Step 3: Run real CLIP multi-view visual similarity comparison
-    const result = await aiVerificationService.compareBuyerImageAgainstProduct(product, buyerBuffer);
+    // Step 3: Run CLIP visual search across approved reference corpus in MongoDB
+    const corpusResult = await aiVerificationService.searchApprovedCorpus(cleanProductId, buyerBuffer);
 
     res.status(200).json({
       success: true,
       serviceConnected: true,
-      similarityScore: result.overallSimilarityScore,
-      averageScore: result.averageScore,
-      bestMatchView: result.bestMatchView,
-      assessment: result.assessment,
-      viewComparisons: result.viewComparisons,
-      message: result.message,
-      disclaimer: result.disclaimer
+      similarityScore: corpusResult.qrProduct.visualScore,
+      qrProduct: corpusResult.qrProduct,
+      bestVisualMatch: corpusResult.bestVisualMatch,
+      topMatches: corpusResult.topMatches,
+      assessment: corpusResult.bestVisualMatch.assessment,
+      message: corpusResult.bestVisualMatch.message,
+      disclaimer: corpusResult.disclaimer
     });
   } catch (error: any) {
     console.error('AI Analysis Controller Error:', error);
