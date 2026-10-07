@@ -23,8 +23,13 @@ export const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !phone || !location) {
+    if (!name || !email || !phone || !location || !password) {
       showToast('Validation Error', 'Please complete all required fields.', 'error');
+      return;
+    }
+
+    if (password.length < 6) {
+      showToast('Validation Error', 'Password must be at least 6 characters long.', 'error');
       return;
     }
 
@@ -42,10 +47,10 @@ export const RegisterPage: React.FC = () => {
         idProofDetails: idProofDetails || 'Aadhaar Verified'
       });
       setLanguage(language);
-      showToast('Registration Successful', 'Welcome! Your artisan account is created.', 'success');
+      showToast('Registration Successful', 'Welcome! Your artisan account has been created.', 'success');
       navigate('/artisan/dashboard');
-    } catch {
-      showToast('Registration Failed', 'Could not complete artisan registration.', 'error');
+    } catch (err: any) {
+      showToast('Registration Failed', err?.message || 'Could not complete artisan registration.', 'error');
     } finally {
       setIsLoading(false);
     }

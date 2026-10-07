@@ -29,7 +29,7 @@ export const AdminDashboardPageContent: React.FC = () => {
     try {
       const stats = await analyticsService.getAnalyticsSummary();
       setSummary(stats);
-      const pending = await productService.getProducts({ status: 'Pending' });
+      const pending = await productService.getPendingProducts();
       setPendingProducts(pending || []);
     } catch (err) {
       console.error('Error loading GI Admin Dashboard data:', err);

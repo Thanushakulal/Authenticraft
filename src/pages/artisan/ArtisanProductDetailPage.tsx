@@ -5,6 +5,7 @@ import type { Product } from '../../types';
 import { StatusBadge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { DigitalCertificateCard } from '../../components/buyer/DigitalCertificateCard';
+import { ProductQRCode } from '../../components/common/ProductQRCode';
 import { useAuth } from '../../context/AuthContext';
 import { ArrowLeft } from 'lucide-react';
 
@@ -110,6 +111,9 @@ export const ArtisanProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Product Authenticity QR Code Card */}
+      <ProductQRCode product={product} />
 
       <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
         <h3 className="text-lg font-heritage font-bold text-slate-900">{t('verify_tab_cert')}</h3>

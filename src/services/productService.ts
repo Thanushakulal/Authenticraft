@@ -1,6 +1,6 @@
 import { storageDB } from '../utils/storage';
 import type { Product, VerificationStatus } from '../types';
-import { simulateNetworkDelay } from './apiConfig';
+import { API_BASE_URL, simulateNetworkDelay } from './apiConfig';
 
 export interface CreateProductPayload {
   productName: string;
@@ -16,66 +16,88 @@ export interface CreateProductPayload {
 
 export const productService = {
   getProducts: async (filters?: { giCategory?: string; status?: VerificationStatus; artisanId?: string; search?: string }): Promise<Product[]> => {
-    await simulateNetworkDelay(300);
-    let products = storageDB.getProducts();
+    const token = localStorage.getItem('authenticraft_token');
+    if (token) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/products/my-products`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
 
-    if (filters) {
-      if (filters.artisanId) {
-        products = products.filter((p) => p.artisanId === filters.artisanId);
-      }
-      if (filters.status) {
-        products = products.filter((p) => p.verificationStatus === filters.status);
-      }
-      if (filters.giCategory && filters.giCategory !== 'All') {
-        products = products.filter((p) => p.giCategory.toLowerCase().includes(filters.giCategory!.toLowerCase()));
-      }
-      if (filters.search) {
-        const query = filters.search.toLowerCase();
-        products = products.filter((p) => 
-          p.productName.toLowerCase().includes(query) ||
-          p.productId.toLowerCase().includes(query) ||
-          p.giCategory.toLowerCase().includes(query) ||
-          p.origin.toLowerCase().includes(query)
-        );
+        const data = await response.json();
+        if (response.ok && data.success && Array.isArray(data.products)) {
+          let products: Product[] = data.products;
+          if (filters) {
+            if (filters.status) {
+              products = products.filter((p) => p.verificationStatus === filters.status);
+            }
+            if (filters.giCategory && filters.giCategory !== 'All') {
+              products = products.filter((p) => p.giCategory.toLowerCase().includes(filters.giCategory!.toLowerCase()));
+            }
+            if (filters.search) {
+              const query = filters.search.toLowerCase();
+              products = products.filter((p) =>
+                p.productName.toLowerCase().includes(query) ||
+                p.productId.toLowerCase().includes(query) ||
+                p.giCategory.toLowerCase().includes(query) ||
+                (p.origin && p.origin.toLowerCase().includes(query))
+              );
+            }
+          }
+          return products;
+        }
+      } catch (err) {
+        console.error('Failed to fetch products from API:', err);
       }
     }
-
-    return products;
+    return [];
   },
 
   getProductById: async (productId: string): Promise<Product | null> => {
-    await simulateNetworkDelay(200);
-    const products = storageDB.getProducts();
-    return products.find((p) => p.productId.toLowerCase() === productId.toLowerCase()) || null;
+    const token = localStorage.getItem('authenticraft_token');
+    if (token) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        if (response.ok && data.success && data.product) {
+          return data.product;
+        }
+      } catch (err) {
+        console.error('Failed to fetch product by ID from API:', err);
+      }
+    }
+    return null;
   },
 
-  createProduct: async (payload: CreateProductPayload): Promise<Product> => {
-    await simulateNetworkDelay(600);
-    const products = storageDB.getProducts();
+  createProduct: async (formData: FormData): Promise<Product> => {
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required. Please log in as an artisan.');
+    }
 
-    const categoryCode = payload.giCategory.substring(0, 2).toUpperCase() || 'GI';
-    const newProductId = `AC-${categoryCode}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const response = await fetch(`${API_BASE_URL}/products`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+        // Do NOT set Content-Type header when sending FormData; browser automatically sets boundary.
+      },
+      body: formData
+    });
 
-    const newProduct: Product = {
-      productId: newProductId,
-      artisanId: payload.artisanId,
-      artisanName: payload.artisanName || 'Master Artisan',
-      artisanCraft: payload.artisanCraft || 'Handicraft Artisan',
-      productName: payload.productName,
-      giCategory: payload.giCategory,
-      origin: payload.origin,
-      description: payload.description,
-      creationDate: payload.creationDate,
-      productImages: payload.productImages,
-      verificationStatus: 'Pending', // Pending Admin Verification
-      createdAt: new Date().toISOString().split('T')[0],
-      qrCodeData: `https://authenticraft.org/verify/${newProductId}`
-    };
+    const data = await response.json();
 
-    products.unshift(newProduct);
-    storageDB.saveProducts(products);
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to submit product for verification.');
+    }
 
-    return newProduct;
+    return data.product;
   },
 
   updateProduct: async (productId: string, updates: Partial<Product>): Promise<Product> => {
@@ -92,7 +114,6 @@ export const productService = {
 
   uploadProductImages: async (files: File[]): Promise<string[]> => {
     await simulateNetworkDelay(500);
-    // Convert files to Data URLs or realistic preview URLs for frontend testing
     const readAsDataUrl = (file: File): Promise<string> => {
       return new Promise((resolve) => {
         const reader = new FileReader();
@@ -105,50 +126,80 @@ export const productService = {
     return imageUrls;
   },
 
+  getPendingProducts: async (): Promise<Product[]> => {
+    const token = localStorage.getItem('authenticraft_token');
+    if (token) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/products/pending`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+        if (response.ok && data.success && Array.isArray(data.products)) {
+          return data.products;
+        }
+      } catch (err) {
+        console.error('Failed to fetch pending products from API:', err);
+      }
+    }
+    return [];
+  },
+
   getAdminProducts: async (): Promise<Product[]> => {
-    return productService.getProducts();
+    return productService.getPendingProducts();
   },
 
   approveProduct: async (productId: string): Promise<Product> => {
-    const certId = `CERT-AC-2024-${Math.floor(1000 + Math.random() * 9000)}`;
-    const txHash = `0x${Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required');
+    }
 
-    const updated = await productService.updateProduct(productId, {
-      verificationStatus: 'Approved',
-      certificateId: certId,
-      blockchainTransactionId: txHash,
+    const response = await fetch(`${API_BASE_URL}/admin/products/${productId}/approve`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
     });
 
-    // Also auto-generate Certificate record in DB
-    const certificates = storageDB.getCertificates();
-    certificates.unshift({
-      certificateId: certId,
-      productId: updated.productId,
-      artisanId: updated.artisanId,
-      artisanName: updated.artisanName || 'Registered Artisan',
-      productName: updated.productName,
-      giCategory: updated.giCategory,
-      origin: updated.origin,
-      blockchainTransactionId: txHash,
-      certificateStatus: 'Active',
-      issueDate: new Date().toISOString().split('T')[0]
-    });
-    storageDB.saveCertificates(certificates);
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to approve product');
+    }
 
-    return updated;
+    return data.product;
   },
 
   rejectProduct: async (productId: string, reason?: string): Promise<Product> => {
-    return productService.updateProduct(productId, {
-      verificationStatus: 'Rejected',
-      rejectionReason: reason || 'Product details or origin documentation requires further verification.'
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/products/${productId}/reject`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ reason: reason || 'Product details require further verification.' })
     });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to reject product');
+    }
+
+    return data.product;
   },
 
   requestProductCorrection: async (productId: string, notes?: string): Promise<Product> => {
-    return productService.updateProduct(productId, {
-      verificationStatus: 'Correction Requested',
-      rejectionReason: notes || 'Please re-upload higher clarity detail images showing the GI trademark mark.'
-    });
+    return productService.rejectProduct(productId, notes || 'Please re-upload higher clarity detail images showing the GI trademark mark.');
   }
 };
+
+

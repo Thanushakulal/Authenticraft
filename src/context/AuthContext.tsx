@@ -12,7 +12,7 @@ interface AuthContextType {
   selectedLanguage: string;
   setLanguage: (lang: string) => void;
   t: (key: TranslationKey) => string;
-  login: (email: string, role: Role) => Promise<void>;
+  login: (email: string, passwordOrRole?: string | Role, role?: Role) => Promise<void>;
   registerArtisan: (payload: RegisterArtisanPayload) => Promise<void>;
   logout: () => Promise<void>;
   switchRole: (role: Role) => Promise<void>;
@@ -26,11 +26,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [selectedLanguage, setSelectedLanguageState] = useState<string>('English');
 
   useEffect(() => {
-    const currentUser = storageDB.getCurrentUser();
-    const lang = storageDB.getLanguage();
-    setUser(currentUser);
-    setSelectedLanguageState(lang);
-    setIsLoading(false);
+    const initAuth = async () => {
+      const lang = storageDB.getLanguage();
+      setSelectedLanguageState(lang);
+
+      const userFromToken = await authService.getCurrentUserFromToken();
+      if (userFromToken) {
+        setUser(userFromToken);
+      } else {
+        const currentUser = storageDB.getCurrentUser();
+        setUser(currentUser);
+      }
+      setIsLoading(false);
+    };
+    initAuth();
   }, []);
 
   const setLanguage = (lang: string) => {
@@ -42,10 +51,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return translateUI(key, selectedLanguage);
   };
 
-  const login = async (email: string, role: Role) => {
+  const login = async (email: string, passwordOrRole?: string | Role, role?: Role) => {
     setIsLoading(true);
     try {
-      const res = await authService.loginUser(email, role);
+      const res = await authService.loginUser(email, passwordOrRole, role);
       setUser(res.user);
     } finally {
       setIsLoading(false);

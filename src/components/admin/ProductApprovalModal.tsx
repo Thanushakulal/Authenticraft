@@ -3,6 +3,7 @@ import type { Product } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/Badge';
+import { ProductQRCode } from '../common/ProductQRCode';
 import { CheckCircle2, XCircle, AlertCircle, MapPin, User, Tag } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { useNotification } from '../../context/NotificationContext';
@@ -45,9 +46,11 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
     setIsLoading(true);
     try {
       await productService.approveProduct(product.productId);
-      showToast('Product Approved!', `Issued Polygon Blockchain Certificate for ${product.productName}.`, 'success');
+      showToast('Product Approved!', `Approved ${product.productName} for GI Registration.`, 'success');
       handleNotifyUpdated();
       onClose();
+    } catch (err: any) {
+      showToast('Approval Failed', err.message || 'Could not approve product.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -57,9 +60,11 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
     setIsLoading(true);
     try {
       await productService.rejectProduct(product.productId, actionReason);
-      showToast('Product Rejected', 'Rejection notice sent to artisan.', 'error');
+      showToast('Product Rejected', 'Rejection notice recorded for artisan.', 'error');
       handleNotifyUpdated();
       onClose();
+    } catch (err: any) {
+      showToast('Rejection Failed', err.message || 'Could not reject product.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -72,6 +77,8 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
       showToast('Correction Requested', 'Artisan requested to resubmit clearer detail photos.', 'warning');
       handleNotifyUpdated();
       onClose();
+    } catch (err: any) {
+      showToast('Action Failed', err.message || 'Could not send correction request.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -140,8 +147,45 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
                 {product.description}
               </p>
             </div>
+
+            {/* Blockchain Sepolia Registration Status Badge / Link */}
+            {product.blockchainStatus === 'registered' || product.blockchainTransactionHash ? (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-emerald-700">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>✓ Registered on Ethereum Sepolia</span>
+                </div>
+                {product.blockchainTransactionHash && (
+                  <p className="font-mono text-[11px] text-slate-700 flex items-center gap-1">
+                    <span>Tx:</span>
+                    <a
+                      href={`https://sepolia.etherscan.io/tx/${product.blockchainTransactionHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-heritage-indigo hover:underline font-semibold underline truncate max-w-[220px]"
+                      title={product.blockchainTransactionHash}
+                    >
+                      {product.blockchainTransactionHash}
+                    </a>
+                  </p>
+                )}
+              </div>
+            ) : product.blockchainStatus === 'failed' ? (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-amber-800">
+                  <AlertCircle className="w-4 h-4 text-amber-600" />
+                  <span>⚠ Blockchain registration failed</span>
+                </div>
+                {product.blockchainErrorMessage && (
+                  <p className="text-[11px] text-amber-700">{product.blockchainErrorMessage}</p>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
+
+        {/* Official Product QR Code Section */}
+        <ProductQRCode product={product} />
 
         {/* Reason / Feedback input form */}
         {showReasonInput && (
@@ -206,7 +250,7 @@ export const ProductApprovalModal: React.FC<ProductApprovalModalProps> = ({
                 isLoading={isLoading}
                 icon={<CheckCircle2 className="w-4 h-4 text-slate-900" />}
               >
-                Approve & Issue Polygon Certificate
+                Approve Product
               </Button>
             </div>
           </div>

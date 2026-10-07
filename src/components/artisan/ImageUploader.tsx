@@ -5,6 +5,8 @@ import { useNotification } from '../../context/NotificationContext';
 interface ImageUploaderProps {
   images: string[];
   onChange: (images: string[]) => void;
+  files?: (File | null)[];
+  onFilesChange?: (files: (File | null)[]) => void;
   maxImages?: number;
   minImages?: number;
 }
@@ -20,16 +22,18 @@ const REQUIRED_SLOTS = [
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
   images,
   onChange,
+  files = [],
+  onFilesChange,
   maxImages = 5,
-  minImages = 3
+  minImages = 4
 }) => {
   const { showToast } = useNotification();
   const [dragActiveSlot, setDragActiveSlot] = useState<number | null>(null);
 
-  const handleFileSelect = (files: FileList | null, index: number) => {
-    if (!files || files.length === 0) return;
+  const handleFileSelect = (fileList: FileList | null, index: number) => {
+    if (!fileList || fileList.length === 0) return;
 
-    const file = files[0];
+    const file = fileList[0];
     
     // File validation
     if (!file.type.startsWith('image/')) {
@@ -45,18 +49,31 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     const reader = new FileReader();
     reader.onloadend = () => {
       const result = reader.result as string;
-      const updated = [...images];
-      updated[index] = result;
-      onChange(updated);
+      const updatedImages = [...images];
+      updatedImages[index] = result;
+      onChange(updatedImages);
+
+      if (onFilesChange) {
+        const updatedFiles = [...files];
+        updatedFiles[index] = file;
+        onFilesChange(updatedFiles);
+      }
+
       showToast('Image Uploaded', `${REQUIRED_SLOTS[index].label} added successfully.`, 'success');
     };
     reader.readAsDataURL(file);
   };
 
   const handleRemoveImage = (index: number) => {
-    const updated = [...images];
-    updated.splice(index, 1);
-    onChange(updated);
+    const updatedImages = [...images];
+    updatedImages[index] = '';
+    onChange(updatedImages);
+
+    if (onFilesChange) {
+      const updatedFiles = [...files];
+      updatedFiles[index] = null;
+      onFilesChange(updatedFiles);
+    }
   };
 
   const handleDrop = (e: React.DragEvent, index: number) => {
@@ -75,7 +92,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         <div className="text-xs space-y-1">
           <p className="font-semibold text-sm">Mandatory Multi-Angle Reference Photos</p>
           <p className="leading-relaxed">
-            “Upload multiple images from different angles (3–5 photos). These original registered photos will be saved to IPFS and used as authoritative reference baselines for AI-assisted physical product verification when buyers scan the handicraft.”
+            “Upload multiple images from different angles (4–5 photos). Front, Back, Side, and Detail views are required reference baselines for GI verification.”
           </p>
         </div>
       </div>
@@ -169,10 +186,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           {images.filter(Boolean).length < minImages ? (
             <span className="text-amber-700 font-medium">⚠️ Minimum {minImages} photos required before submission</span>
           ) : (
-            <span className="text-emerald-700 font-medium">✓ Ready for AI Registration</span>
+            <span className="text-emerald-700 font-medium">✓ Ready for Verification</span>
           )}
         </span>
       </div>
     </div>
   );
 };
+

@@ -22,12 +22,13 @@ export const AddProductPage: React.FC = () => {
   });
 
   const [images, setImages] = useState<string[]>([]);
+  const [imageFiles, setImageFiles] = useState<(File | null)[]>([]);
   const [activeVoiceField, setActiveVoiceField] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const artisanId = user?.artisanId || 'ART-KA-1001';
-  const artisanName = user?.name || 'Ramappa Gowda';
+  const artisanId = user?.artisanId || user?.id || 'ART-KA-1001';
+  const artisanName = user?.name || 'Registered Artisan';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -56,29 +57,37 @@ export const AddProductPage: React.FC = () => {
       showToast('Validation Error', t('add_product_validation_desc'), 'error');
       return;
     }
-    if (images.length === 0) {
-      showToast('Images Required', t('add_product_validation_images'), 'error');
-      return;
+
+    const requiredViewNames = ['Front View', 'Back View', 'Side View', 'Detail View'];
+    for (let i = 0; i < 4; i++) {
+      if (!imageFiles[i]) {
+        showToast('Images Required', `Please upload a photo for ${requiredViewNames[i]}. At least 4 reference views are required.`, 'error');
+        return;
+      }
     }
 
     setIsSubmitting(true);
     try {
-      const created = await productService.createProduct({
-        artisanId,
-        artisanName,
-        artisanCraft: 'Traditional Lacware Wooden Crafting',
-        productName: formData.productName,
-        giCategory: formData.giCategory,
-        origin: formData.origin,
-        description: formData.description,
-        creationDate: formData.creationDate,
-        productImages: images
+      const dataPayload = new FormData();
+      dataPayload.append('productName', formData.productName.trim());
+      dataPayload.append('giCategory', formData.giCategory);
+      dataPayload.append('creationDate', formData.creationDate);
+      dataPayload.append('placeOfOrigin', formData.origin.trim());
+      dataPayload.append('description', formData.description.trim());
+
+      const slotKeys = ['front', 'back', 'side', 'detail', 'additional'];
+      imageFiles.forEach((file, index) => {
+        if (file && index < slotKeys.length) {
+          dataPayload.append(slotKeys[index], file);
+        }
       });
 
+      const created = await productService.createProduct(dataPayload);
+
       setIsSuccess(true);
-      showToast('Product Registered', `Product ${created.productId} submitted for GI verification.`, 'success');
-    } catch {
-      showToast('Submission Failed', 'Could not register product.', 'error');
+      showToast('Product Submitted', `Product ${created.productName} submitted for GI verification.`, 'success');
+    } catch (err: any) {
+      showToast('Submission Failed', err.message || 'Could not register product.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -107,7 +116,7 @@ export const AddProductPage: React.FC = () => {
               {t('add_product_status_pending')}
             </p>
             <div className="pt-4 flex justify-center gap-3">
-              <Button variant="outline" size="sm" onClick={() => setIsSuccess(false)}>
+              <Button variant="outline" size="sm" onClick={() => { setIsSuccess(false); setImages([]); setImageFiles([]); setFormData({ productName: '', giCategory: 'Wooden Toys & Craft', origin: '', description: '', creationDate: new Date().toISOString().split('T')[0] }); }}>
                 + Register Another Handicraft
               </Button>
               <Button variant="primary" size="sm" onClick={() => navigate('/artisan/my-products')}>
@@ -208,7 +217,14 @@ export const AddProductPage: React.FC = () => {
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <h3 className="text-sm font-heritage font-bold text-slate-900">{t('add_product_photos_title')}</h3>
               <p className="text-slate-500 text-xs">{t('add_product_photos_desc')}</p>
-              <ImageUploader images={images} onChange={setImages} maxImages={5} minImages={1} />
+              <ImageUploader
+                images={images}
+                onChange={setImages}
+                files={imageFiles}
+                onFilesChange={setImageFiles}
+                maxImages={5}
+                minImages={4}
+              />
             </div>
 
             <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">

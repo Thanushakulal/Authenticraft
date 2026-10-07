@@ -52,6 +52,13 @@ export interface Product {
   verificationStatus: VerificationStatus;
   createdAt: string;
   rejectionReason?: string;
+  blockchainStatus?: 'not_registered' | 'pending' | 'registered' | 'failed';
+  blockchainProductHash?: string;
+  blockchainTransactionHash?: string;
+  blockchainContractAddress?: string;
+  blockchainBlockNumber?: number;
+  blockchainRegisteredAt?: string;
+  blockchainErrorMessage?: string;
 }
 
 export type FinalVerificationResult = 'Likely Authentic' | 'Possible Mismatch' | 'Unverified Product';

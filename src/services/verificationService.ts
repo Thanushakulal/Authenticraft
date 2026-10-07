@@ -1,6 +1,6 @@
 import { storageDB } from '../utils/storage';
 import type { Verification, FinalVerificationResult } from '../types';
-import { simulateNetworkDelay } from './apiConfig';
+import { API_BASE_URL, simulateNetworkDelay } from './apiConfig';
 import { productService } from './productService';
 import { aiService } from './aiService';
 
@@ -10,7 +10,48 @@ export interface SubmitVerificationPayload {
   nfcTagDetected?: boolean;
 }
 
+export interface BuyerVerificationResponse {
+  success: boolean;
+  status: 'authentic' | 'suspicious' | 'not_found' | 'not_verified' | 'not_registered' | 'unavailable';
+  message: string;
+  product?: {
+    id: string;
+    productId: string;
+    productName: string;
+    giCategory: string;
+    placeOfOrigin: string;
+    creationDate: string;
+    description: string;
+    artisanName: string;
+    images: string[];
+    status: string;
+  };
+  blockchain?: {
+    registered: boolean;
+    hashMatch: boolean;
+    expectedHash?: string;
+    onChainHash?: string;
+    transactionHash?: string | null;
+    contractAddress?: string;
+    blockNumber?: number | null;
+    registeredAt?: string;
+  };
+}
+
 export const verificationService = {
+  verifyProductById: async (productId: string): Promise<BuyerVerificationResponse> => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/verification/${encodeURIComponent(productId)}`);
+      const data = await response.json();
+      return data;
+    } catch (err: any) {
+      return {
+        success: false,
+        status: 'unavailable',
+        message: 'We could not connect to the blockchain verification service. Please try again later.'
+      };
+    }
+  },
   getVerificationHistory: async (): Promise<Verification[]> => {
     await simulateNetworkDelay(300);
     return storageDB.getVerifications();

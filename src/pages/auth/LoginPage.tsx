@@ -11,8 +11,8 @@ export const LoginPage: React.FC = () => {
   const { showToast } = useNotification();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('ramappa@authenticraft.org');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('artisan');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -20,13 +20,13 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await login(email, role);
+      await login(email, password, role);
       showToast('Welcome Back', `Successfully signed in as ${role}`, 'success');
       if (role === 'artisan') navigate('/artisan/dashboard');
       else if (role === 'admin') navigate('/admin/dashboard');
       else navigate('/verify');
-    } catch {
-      showToast('Sign In Failed', 'Invalid credentials or connection error.', 'error');
+    } catch (err: any) {
+      showToast('Sign In Failed', err?.message || 'Invalid credentials or connection error.', 'error');
     } finally {
       setIsLoading(false);
     }

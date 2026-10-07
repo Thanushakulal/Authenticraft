@@ -20,7 +20,7 @@ export const AdminProductsPageContent: React.FC = () => {
     setIsLoading(true);
     setIsError(false);
     try {
-      const list = await productService.getProducts();
+      const list = await productService.getPendingProducts();
       setProducts(list || []);
     } catch (err) {
       console.error('Error fetching products:', err);

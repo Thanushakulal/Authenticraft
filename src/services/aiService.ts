@@ -4,83 +4,113 @@ import { storageDB } from '../utils/storage';
 
 export type AiState = 'IDLE' | 'IMAGE_SELECTED' | 'ANALYZING' | 'RESULT' | 'ERROR' | 'SERVICE_NOT_AVAILABLE';
 
+export interface ViewComparisonDetail {
+  viewType: string;
+  similarityScore: number;
+}
+
 export interface AiAnalysisDetails {
   serviceConnected: boolean;
   state: AiState;
   similarityScore?: number | null;
-  structuralGeometryMatch?: number | null;
-  colorPaletteHistogram?: number | null;
-  craftsmanshipTextureScore?: number | null;
-  giMotifAlignment?: number | null;
+  averageScore?: number | null;
+  bestMatchView?: string | null;
+  assessment?: 'Strong Visual Match' | 'Moderate Visual Match' | 'Inconclusive' | 'Possible Mismatch' | string | null;
+  viewComparisons?: ViewComparisonDetail[];
   finalResult?: FinalVerificationResult | null;
   message: string;
   reasons?: string[];
+  disclaimer?: string;
 }
 
 export const aiService = {
   analyzeProductSimilarity: async (
     productId: string,
-    registeredImages: string[],
-    buyerImage: string
+    _registeredImages: string[],
+    buyerImage: string | File
   ): Promise<AiAnalysisDetails> => {
     // Check if DEMO MODE is explicitly active for presentation testing
     if (storageDB.isDemoMode()) {
       await simulateNetworkDelay(1200);
-      const isMismatchTest = buyerImage.includes('mismatch') || buyerImage.includes('fake');
-      const score = isMismatchTest ? 45 : 94;
+      const isMismatchTest = typeof buyerImage === 'string' && (buyerImage.includes('mismatch') || buyerImage.includes('fake'));
+      const score = isMismatchTest ? 45.2 : 91.8;
       return {
         serviceConnected: true,
         state: 'RESULT',
         similarityScore: score,
-        structuralGeometryMatch: score - 2,
-        colorPaletteHistogram: score + 1,
-        craftsmanshipTextureScore: score - 3,
-        giMotifAlignment: score,
+        averageScore: score - 5,
+        bestMatchView: 'front',
+        assessment: score >= 75 ? 'Strong Visual Match' : 'Possible Mismatch',
         finalResult: score >= 75 ? 'Likely Authentic' : 'Possible Mismatch',
         message: 'Demo Mode: Visual feature match processed.',
-        reasons: score >= 75 
+        reasons: score >= 75
           ? ['Structural correlation matches master artisan reference baseline.']
           : ['Texture density deviates from registered reference photo.']
       };
     }
 
-    // Production Flow: Send POST request to Backend AI service endpoint
+    // Production Flow: Send request to Backend AI service endpoint
     try {
-      const response = await fetch(`${API_BASE_URL}/verification/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId,
-          registeredImages,
-          buyerImage
-        })
-      });
+      let response: Response;
 
-      if (response.ok) {
-        const data = await response.json();
+      if (buyerImage instanceof File) {
+        const formData = new FormData();
+        formData.append('productId', productId);
+        formData.append('buyerImage', buyerImage);
+
+        response = await fetch(`${API_BASE_URL}/verification/analyze`, {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        response = await fetch(`${API_BASE_URL}/verification/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId,
+            buyerImage
+          })
+        });
+      }
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        const score = typeof data.similarityScore === 'number' ? data.similarityScore : null;
+        let finalRes: FinalVerificationResult = 'Unverified Product';
+        if (score !== null) {
+          finalRes = score >= 75 ? 'Likely Authentic' : score >= 50 ? 'Possible Mismatch' : 'Possible Mismatch';
+        }
+
         return {
           serviceConnected: true,
           state: 'RESULT',
-          similarityScore: data.similarityScore,
-          structuralGeometryMatch: data.structuralGeometryMatch,
-          colorPaletteHistogram: data.colorPaletteHistogram,
-          craftsmanshipTextureScore: data.craftsmanshipTextureScore,
-          giMotifAlignment: data.giMotifAlignment,
-          finalResult: data.similarityScore >= 75 ? 'Likely Authentic' : 'Possible Mismatch',
+          similarityScore: score,
+          averageScore: data.averageScore || null,
+          bestMatchView: data.bestMatchView || null,
+          assessment: data.assessment || null,
+          viewComparisons: data.viewComparisons || [],
+          finalResult: finalRes,
           message: data.message || 'AI visual feature comparison completed.',
-          reasons: data.reasons || []
+          disclaimer: data.disclaimer || 'Visual similarity is supporting evidence and should be evaluated alongside GI Admin approval and blockchain verification.'
+        };
+      } else {
+        return {
+          serviceConnected: true,
+          state: 'ERROR',
+          similarityScore: null,
+          message: data.message || 'Failed to complete AI visual analysis.'
         };
       }
     } catch {
-      // Backend not running / endpoint not connected
+      // Backend not running / endpoint error
     }
 
-    // Honest State: AI Service is not connected yet
     return {
       serviceConnected: false,
       state: 'SERVICE_NOT_AVAILABLE',
       similarityScore: null,
-      message: 'AI verification service is not connected yet. Waiting for backend AI integration (POST /api/verification/analyze).'
+      message: 'AI verification service is not available. Please ensure backend is running.'
     };
   }
 };

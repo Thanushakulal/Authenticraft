@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Button } from '../common/Button';
-import { StatusBadge } from '../common/Badge';
 import { Camera, Upload, Sparkles, AlertTriangle, ShieldCheck, Info, RefreshCw, Cpu } from 'lucide-react';
 import { aiService, type AiAnalysisDetails, type AiState } from '../../services/aiService';
 import { useNotification } from '../../context/NotificationContext';
@@ -197,8 +196,10 @@ export const AiImageComparer: React.FC<AiImageComparerProps> = ({
         <div className="space-y-6 pt-4 border-t border-slate-200 animate-slide-up">
           <div
             className={`p-6 rounded-2xl border-2 flex flex-col md:flex-row items-center justify-between gap-6 ${
-              analysisResult.similarityScore >= 75
+              analysisResult.similarityScore >= 80
                 ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
+                : analysisResult.similarityScore >= 65
+                ? 'bg-amber-50/80 border-amber-300 text-amber-950'
                 : 'bg-orange-50/80 border-orange-300 text-orange-950'
             }`}
           >
@@ -207,7 +208,13 @@ export const AiImageComparer: React.FC<AiImageComparerProps> = ({
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                   <path className="text-slate-200" strokeWidth="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                   <path
-                    className={analysisResult.similarityScore >= 75 ? 'text-emerald-600' : 'text-orange-600'}
+                    className={
+                      analysisResult.similarityScore >= 80
+                        ? 'text-emerald-600'
+                        : analysisResult.similarityScore >= 65
+                        ? 'text-amber-600'
+                        : 'text-orange-600'
+                    }
                     strokeDasharray={`${analysisResult.similarityScore}, 100`}
                     strokeWidth="3.5"
                     strokeLinecap="round"
@@ -218,14 +225,29 @@ export const AiImageComparer: React.FC<AiImageComparerProps> = ({
                 </svg>
                 <div className="absolute flex flex-col items-center">
                   <span className="text-2xl font-bold font-mono">{analysisResult.similarityScore}%</span>
-                  <span className="text-[9px] uppercase font-semibold tracking-wider">{t('ai_score_label')}</span>
+                  <span className="text-[9px] uppercase font-semibold tracking-wider">Similarity</span>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <StatusBadge status={analysisResult.finalResult || 'Likely Authentic'} size="lg" />
-                <p className="text-sm font-semibold pt-1">{analysisResult.message}</p>
-                <p className="text-xs opacity-90">{productName}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold font-mono uppercase tracking-wide ${
+                    analysisResult.similarityScore >= 80
+                      ? 'bg-emerald-200 text-emerald-900'
+                      : analysisResult.similarityScore >= 65
+                      ? 'bg-amber-200 text-amber-900'
+                      : 'bg-orange-200 text-orange-900'
+                  }`}>
+                    {analysisResult.assessment || 'Visual Similarity Match'}
+                  </span>
+                  {analysisResult.bestMatchView && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[11px] font-mono">
+                      Matched: {analysisResult.bestMatchView} view
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm font-semibold pt-1 text-slate-900">{analysisResult.message}</p>
+                <p className="text-xs text-slate-600">{productName}</p>
               </div>
             </div>
 
@@ -242,6 +264,23 @@ export const AiImageComparer: React.FC<AiImageComparerProps> = ({
               {t('qr_try_again_btn')}
             </Button>
           </div>
+
+          {/* View breakdown comparisons list */}
+          {analysisResult.viewComparisons && analysisResult.viewComparisons.length > 0 && (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <h4 className="text-xs font-bold font-mono uppercase text-slate-700 tracking-wider">
+                Multi-View Reference Similarity Breakdown
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {analysisResult.viewComparisons.map((v) => (
+                  <div key={v.viewType} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1">
+                    <span className="font-mono text-[11px] text-slate-500 uppercase block font-semibold">{v.viewType} view</span>
+                    <span className="font-bold text-slate-900 font-mono text-sm">{v.similarityScore}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -249,7 +288,7 @@ export const AiImageComparer: React.FC<AiImageComparerProps> = ({
       <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-[11px] flex items-center gap-2">
         <Info className="w-4 h-4 text-slate-400 shrink-0" />
         <span>
-          <strong>Disclaimer:</strong> “{t('ai_disclaimer')}”
+          <strong>Disclaimer:</strong> Visual similarity is supporting evidence and should be evaluated alongside GI Admin approval and blockchain verification.
         </span>
       </div>
     </div>
