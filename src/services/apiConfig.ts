@@ -8,8 +8,11 @@ const getApiBaseUrl = (): string => {
     return envApiUrl;
   }
 
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return `http://${window.location.hostname}:5000/api`;
+  if (typeof window !== 'undefined') {
+    // Only construct LAN URL with port 5000 if accessed via IP address
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(window.location.hostname)) {
+      return `http://${window.location.hostname}:5000/api`;
+    }
   }
 
   return 'http://localhost:5000/api';

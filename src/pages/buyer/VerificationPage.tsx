@@ -57,7 +57,7 @@ export const VerificationPage: React.FC = () => {
     );
   }
 
-  if (!verificationRes || verificationRes.status === 'not_found' || !verificationRes.product) {
+  if (!verificationRes || verificationRes.status === 'not_found' || (!verificationRes.product && verificationRes.status !== 'unavailable')) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-6">
         <AlertCircle className="w-16 h-16 text-amber-500 mx-auto" />
@@ -70,6 +70,22 @@ export const VerificationPage: React.FC = () => {
           {t('qr_try_again_btn')}
         </Button>
         <QRScannerModal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} />
+      </div>
+    );
+  }
+
+  if (verificationRes.status === 'unavailable' || !verificationRes.product) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-6">
+        <AlertTriangle className="w-16 h-16 text-amber-600 mx-auto" />
+        <div className="space-y-2">
+          <h2 className="text-2xl font-heritage font-bold text-slate-900">⚠️ VERIFICATION SERVICE UNAVAILABLE</h2>
+          <p className="text-xs text-slate-600 font-mono">{verificationRes.message || 'Could not connect to the backend verification server.'}</p>
+          <p className="text-xs font-mono text-slate-400">Queried Product ID: {productIdQuery}</p>
+        </div>
+        <Button variant="primary" onClick={() => window.location.reload()}>
+          Retry Connection
+        </Button>
       </div>
     );
   }
@@ -204,7 +220,7 @@ export const VerificationPage: React.FC = () => {
         </div>
       )}
 
-      {status === 'unavailable' && (
+      {(status as string) === 'unavailable' && (
         <div className="bg-slate-900 text-white rounded-3xl p-6 border-2 border-slate-700 space-y-3">
           <div className="flex items-center gap-3">
             <AlertCircle className="w-7 h-7 text-slate-400 shrink-0" />
