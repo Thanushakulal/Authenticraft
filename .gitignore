@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment & local secret files
+.env
+.env.*
+!.env.example
+*.local

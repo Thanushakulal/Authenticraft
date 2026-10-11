@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import { AutoProcessor, CLIPVisionModelWithProjection, RawImage } from '@xenova/transformers';
 import { Product, IProduct } from '../models/Product.js';
+import { UPLOAD_ROOT_DIR } from '../config/uploads.js';
 
 export interface ViewComparison {
   viewType: string;
@@ -169,7 +170,16 @@ class AiVerificationService {
         // If precomputed reference embedding is missing, generate & cache on Product.images[].embedding
         if (!refEmbedding || refEmbedding.length !== 512) {
           const relativePath = refImg.url.startsWith('/') ? refImg.url.slice(1) : refImg.url;
-          const filePath = path.join(process.cwd(), relativePath);
+          let filePath = path.join(process.cwd(), relativePath);
+
+          // If path starts with uploads/, check configured UPLOAD_ROOT_DIR first
+          if (relativePath.startsWith('uploads/') || relativePath.startsWith('uploads\\')) {
+            const strippedPath = relativePath.replace(/^uploads[\\/]/, '');
+            const configuredPath = path.join(UPLOAD_ROOT_DIR, strippedPath);
+            if (fs.existsSync(configuredPath)) {
+              filePath = configuredPath;
+            }
+          }
 
           if (fs.existsSync(filePath)) {
             try {

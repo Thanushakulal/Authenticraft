@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { Product, IProductImage } from '../models/Product.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 import { blockchainService } from '../services/blockchainService.js';
+import { formatImageUrl, getBackendBaseUrl } from '../utils/urlHelper.js';
 
 export const createProduct = async (
   req: AuthRequest,
@@ -77,9 +78,8 @@ export const createProduct = async (
 
     await product.save();
 
-    const formattedImages = product.images.map((img) =>
-      img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-    );
+    const baseUrl = getBackendBaseUrl(req);
+    const formattedImages = product.images.map((img) => formatImageUrl(img.url, baseUrl));
 
     res.status(201).json({
       success: true,
@@ -141,10 +141,9 @@ export const getMyProducts = async (
       }
     }
 
+    const baseUrl = getBackendBaseUrl(req);
     const formattedProducts = products.map((p) => {
-      const formattedImages = p.images.map((img) =>
-        img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-      );
+      const formattedImages = p.images.map((img) => formatImageUrl(img.url, baseUrl));
 
       return {
         id: p._id.toString(),
@@ -232,9 +231,8 @@ export const getProductById = async (
       }
     }
 
-    const formattedImages = product.images.map((img) =>
-      img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-    );
+    const baseUrl = getBackendBaseUrl(req);
+    const formattedImages = product.images.map((img) => formatImageUrl(img.url, baseUrl));
 
     res.status(200).json({
       success: true,

@@ -2,15 +2,15 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
-// Ensure backend/uploads/products/ directory exists
-const uploadDir = path.join(process.cwd(), 'uploads', 'products');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+import { PRODUCT_UPLOAD_DIR, ensureUploadDirectories } from '../config/uploads.js';
+
+// Ensure product upload directory exists
+ensureUploadDirectories();
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, uploadDir);
+    ensureUploadDirectories();
+    cb(null, PRODUCT_UPLOAD_DIR);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;

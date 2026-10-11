@@ -11,11 +11,14 @@ import verificationRoutes from './routes/verificationRoutes.js';
 import { seedAdminUser } from './config/seedAdmin.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
+import { UPLOAD_ROOT_DIR, ensureUploadDirectories } from './config/uploads.js';
+
 // Load environment variables
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const HOST = process.env.HOST || '0.0.0.0';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 // Middleware configuration
@@ -39,8 +42,9 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static uploaded files safely
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Serve static uploaded files safely from configured upload directory
+ensureUploadDirectories();
+app.use('/uploads', express.static(UPLOAD_ROOT_DIR));
 
 // API Routes
 app.use('/api', healthRoutes);
@@ -57,13 +61,13 @@ const startServer = async () => {
   await connectDatabase();
   await seedAdminUser();
 
-  app.listen(PORT, () => {
-    console.log(`🚀 AuthentiCraft Backend Server running on port ${PORT}`);
-    console.log(`📍 Health Endpoint: http://localhost:${PORT}/api/health`);
-    console.log(`🔑 Auth Endpoint: http://localhost:${PORT}/api/auth`);
-    console.log(`📦 Product Endpoint: http://localhost:${PORT}/api/products`);
-    console.log(`🛡️ Admin Endpoint: http://localhost:${PORT}/api/admin`);
-    console.log(`🔍 Verification Endpoint: http://localhost:${PORT}/api/verification`);
+  app.listen(PORT, HOST, () => {
+    console.log(`🚀 AuthentiCraft Backend Server running on http://${HOST}:${PORT}`);
+    console.log(`📍 Health Endpoint: http://${HOST}:${PORT}/api/health`);
+    console.log(`🔑 Auth Endpoint: http://${HOST}:${PORT}/api/auth`);
+    console.log(`📦 Product Endpoint: http://${HOST}:${PORT}/api/products`);
+    console.log(`🛡️ Admin Endpoint: http://${HOST}:${PORT}/api/admin`);
+    console.log(`🔍 Verification Endpoint: http://${HOST}:${PORT}/api/verification`);
   });
 };
 

@@ -3,6 +3,7 @@ import { Product } from '../models/Product.js';
 import { Artisan } from '../models/Artisan.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 import { blockchainService } from '../services/blockchainService.js';
+import { formatImageUrl, getBackendBaseUrl } from '../utils/urlHelper.js';
 
 export const getPendingProducts = async (
   req: AuthRequest,
@@ -14,11 +15,10 @@ export const getPendingProducts = async (
       .populate('artisanId', 'fullName email phone preferredLanguage')
       .sort({ createdAt: -1 });
 
+    const baseUrl = getBackendBaseUrl(req);
     const formattedProducts = products.map((p) => {
       const artisanObj = p.artisanId as any;
-      const formattedImages = p.images.map((img) =>
-        img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-      );
+      const formattedImages = p.images.map((img) => formatImageUrl(img.url, baseUrl));
 
       return {
         id: p._id.toString(),
@@ -76,10 +76,9 @@ export const getAdminProductById = async (
       return;
     }
 
+    const baseUrl = getBackendBaseUrl(req);
     const artisanObj = product.artisanId as any;
-    const formattedImages = product.images.map((img) =>
-      img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-    );
+    const formattedImages = product.images.map((img) => formatImageUrl(img.url, baseUrl));
 
     res.status(200).json({
       success: true,
@@ -224,9 +223,8 @@ export const approveProduct = async (
       }
     }
 
-    const formattedImages = product.images.map((img) =>
-      img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-    );
+    const baseUrl = getBackendBaseUrl(req);
+    const formattedImages = product.images.map((img) => formatImageUrl(img.url, baseUrl));
 
     const isBcSuccess = product.blockchainStatus === 'registered';
 
@@ -324,9 +322,8 @@ export const rejectProduct = async (
 
     await product.save();
 
-    const formattedImages = product.images.map((img) =>
-      img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`
-    );
+    const baseUrl = getBackendBaseUrl(req);
+    const formattedImages = product.images.map((img) => formatImageUrl(img.url, baseUrl));
 
     res.status(200).json({
       success: true,
