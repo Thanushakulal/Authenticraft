@@ -4,6 +4,9 @@
   "description": "AuthentiCraft Node.js / Express / TypeScript / MongoDB Backend REST API",
   "type": "module",
   "main": "dist/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
