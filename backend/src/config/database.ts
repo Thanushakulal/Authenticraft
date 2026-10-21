@@ -6,7 +6,7 @@ export const connectDatabase = async (): Promise<void> => {
 
   try {
     await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 30000,
       dbName: targetDbName
     });
     console.log(`✅ MongoDB Connected Successfully: ${mongoose.connection.host} (Database: ${mongoose.connection.db?.databaseName || targetDbName})`);
