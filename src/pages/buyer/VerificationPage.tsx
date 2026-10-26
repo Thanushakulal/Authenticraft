@@ -104,10 +104,14 @@ export const VerificationPage: React.FC = () => {
     artisanId: 'artisan-1',
     artisanName: prodPayload.artisanName,
     verificationStatus: prodPayload.status === 'approved' ? 'Approved' : prodPayload.status === 'rejected' ? 'Rejected' : 'Pending',
+    status: prodPayload.status as any,
     blockchainStatus: verificationRes.blockchain?.registered ? 'registered' : 'not_registered',
     blockchainTransactionId: verificationRes.blockchain?.transactionHash || undefined,
+    blockchainTransactionHash: verificationRes.blockchain?.transactionHash || undefined,
     blockchainBlockNumber: verificationRes.blockchain?.blockNumber || undefined,
     blockchainContractAddress: verificationRes.blockchain?.contractAddress || undefined,
+    blockchainProductHash: verificationRes.blockchain?.onChainHash || verificationRes.blockchain?.expectedHash || undefined,
+    blockchainRegisteredAt: verificationRes.blockchain?.registeredAt || undefined,
     createdAt: new Date().toISOString()
   };
 

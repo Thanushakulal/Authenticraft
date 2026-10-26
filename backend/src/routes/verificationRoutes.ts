@@ -6,6 +6,7 @@ const router = Router();
 
 // GET /api/verification/:productId - Blockchain & DB verification
 router.get('/:productId', verifyProduct);
+router.get('/product/:productId', verifyProduct);
 
 // POST /api/verification/analyze - AI Visual Verification
 router.post('/analyze', buyerImageUpload, analyzeProductImage);

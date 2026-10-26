@@ -18,6 +18,9 @@ export interface ProductQRCodeProps {
   className?: string;
 }
 
+import { isProductQREligible } from '../../utils/qrHelper';
+export { isProductQREligible };
+
 export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
   productId: propId,
   productName: propName,
@@ -44,8 +47,8 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
 
   // Verification eligibility check: MUST be approved AND registered on Ethereum Sepolia
   const isApproved = vStatus === 'approved';
-  const isRegistered = bcStatus === 'registered' || (txHash.length > 0 && bcStatus !== 'failed');
-  const isEligible = isApproved && isRegistered;
+  const isRegistered = bcStatus === 'registered';
+  const isEligible = isProductQREligible(vStatus, bcStatus);
 
   // Determine Frontend Base URL (Production: https://authenticraft-seven.vercel.app)
   const getVerificationUrl = (): string => {
@@ -200,6 +203,11 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
               <Lock className="w-3.5 h-3.5 text-emerald-600" />
               <span>Blockchain: Registered on Ethereum Sepolia</span>
             </div>
+            {txHash && (
+              <p className="text-[10px] text-slate-500 font-mono truncate" title={txHash}>
+                Tx: {txHash}
+              </p>
+            )}
             <p className="text-[10px] text-slate-500 truncate" title={finalVerificationUrl}>
               URL: {finalVerificationUrl}
             </p>

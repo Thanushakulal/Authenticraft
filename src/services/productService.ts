@@ -70,9 +70,51 @@ export const productService = {
           return data.product;
         }
       } catch (err) {
-        console.error('Failed to fetch product by ID from API:', err);
+        console.error('Failed to fetch product by ID from authenticated API:', err);
       }
     }
+
+    // Public verification fallback: If unauthenticated, token expired, or viewed as public buyer
+    try {
+      const pubRes = await fetch(`${API_BASE_URL}/verification/${encodeURIComponent(productId)}`);
+      const pubData = await pubRes.json();
+      if (pubRes.ok && pubData.success && pubData.product) {
+        const p = pubData.product;
+        const bc = pubData.blockchain;
+        return {
+          id: p.id || p.productId,
+          productId: p.productId || p.id,
+          productName: p.productName,
+          giCategory: p.giCategory,
+          origin: p.placeOfOrigin || p.origin,
+          placeOfOrigin: p.placeOfOrigin || p.origin,
+          description: p.description,
+          creationDate: p.creationDate,
+          images: p.images || [],
+          productImages: p.images || [],
+          artisanId: p.artisanId || 'artisan',
+          artisanName: p.artisanName || 'Master Artisan',
+          status: p.status,
+          verificationStatus: p.status === 'approved' ? 'Approved' : p.status === 'rejected' ? 'Rejected' : 'Pending',
+          blockchainStatus: bc?.registered ? 'registered' : (p.status === 'approved' ? 'pending' : 'not_registered'),
+          blockchainProductHash: bc?.onChainHash || bc?.expectedHash,
+          blockchainTransactionHash: bc?.transactionHash || undefined,
+          blockchainTransactionId: bc?.transactionHash || undefined,
+          blockchainContractAddress: bc?.contractAddress,
+          blockchainBlockNumber: bc?.blockNumber || undefined,
+          blockchainRegisteredAt: bc?.registeredAt || undefined,
+          createdAt: p.createdAt || new Date().toISOString()
+        } as Product;
+      }
+    } catch (pubErr) {
+      console.error('Failed to fetch product from verification API fallback:', pubErr);
+    }
+
+    // Fall back to local demo storage as last resort for offline demo mode
+    const demoProducts = storageDB.getProducts();
+    const demoItem = demoProducts.find((p) => p.productId.toLowerCase() === productId.toLowerCase());
+    if (demoItem) return demoItem;
+
     return null;
   },
 
@@ -152,7 +194,12 @@ export const productService = {
     return productService.getPendingProducts();
   },
 
-  approveProduct: async (productId: string): Promise<Product> => {
+  approveProduct: async (
+    productId: string,
+    overrideJustification?: string,
+    decisionReason?: string,
+    exceptionalReview?: boolean
+  ): Promise<Product> => {
     const token = localStorage.getItem('authenticraft_token');
     if (!token) {
       throw new Error('Authentication required');
@@ -163,7 +210,12 @@ export const productService = {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
-      }
+      },
+      body: JSON.stringify({
+        overrideJustification: overrideJustification || undefined,
+        decisionReason: decisionReason || undefined,
+        exceptionalReview: exceptionalReview || undefined
+      })
     });
 
     const data = await response.json();
@@ -198,7 +250,70 @@ export const productService = {
   },
 
   requestProductCorrection: async (productId: string, notes?: string): Promise<Product> => {
-    return productService.rejectProduct(productId, notes || 'Please re-upload higher clarity detail images showing the GI trademark mark.');
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/products/${productId}/request-correction`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ notes: notes || 'Please re-upload clearer reference photos.' })
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to request correction');
+    }
+
+    return data.product;
+  },
+
+  reanalyzeProduct: async (productId: string): Promise<Product> => {
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/products/${productId}/reanalyze`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to re-analyze product');
+    }
+
+    return data.product;
+  },
+
+  resubmitProduct: async (productId: string, formData: FormData): Promise<Product> => {
+    const token = localStorage.getItem('authenticraft_token');
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to resubmit product for verification');
+    }
+
+    return data.product;
   }
 };
 
