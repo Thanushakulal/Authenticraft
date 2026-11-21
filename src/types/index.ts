@@ -128,7 +128,7 @@ export interface AdminReview {
   action?: 'approved' | 'rejected' | 'correction_requested';
   decisionReason?: string;
   overrideJustification?: string;
-  reviewType?: 'standard' | 'override' | 'exceptional';
+  reviewType?: 'standard' | 'override' | 'exceptional' | 'automated';
 }
 
 export interface Product {

@@ -9,7 +9,7 @@ export const getBackendBaseUrl = (req?: Request): string => {
   if (process.env.BACKEND_URL && process.env.BACKEND_URL.trim()) {
     return process.env.BACKEND_URL.trim().replace(/\/+$/, '');
   }
-  if (req) {
+  if (req && typeof req.get === 'function') {
     const host = req.get('host') || 'localhost:5000';
     const protocol = req.protocol || 'http';
     return `${protocol}://${host}`.replace(/\/+$/, '');
