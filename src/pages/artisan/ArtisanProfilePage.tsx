@@ -24,7 +24,7 @@ export const ArtisanProfilePage: React.FC = () => {
     e.preventDefault();
     setLanguage(formData.language);
     setIsSaved(true);
-    showToast('Profile Saved', 'Your artisan profile details have been updated.', 'success');
+    showToast('Profile Saved', t('profile_saved_toast'), 'success');
     setTimeout(() => setIsSaved(false), 3000);
   };
 
@@ -40,7 +40,7 @@ export const ArtisanProfilePage: React.FC = () => {
           <div>
             {/* Preserving Artisan Name */}
             <h1 className="text-2xl font-heritage font-bold text-slate-900">{formData.name}</h1>
-            <p className="text-xs text-slate-500 font-mono">Artisan ID: {user?.artisanId || 'ART-KA-1001'}</p>
+            <p className="text-xs text-slate-500 font-mono">{t('artisan_id_label')}: {user?.artisanId || 'ART-KA-1001'}</p>
           </div>
         </div>
 

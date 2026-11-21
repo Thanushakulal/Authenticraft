@@ -55,7 +55,7 @@ export const Footer: React.FC = () => {
               {t('footer_gov_notice')}
             </p>
             <div className="pt-2 text-[11px] text-amber-400 font-mono flex items-center gap-1">
-              <Globe className="w-3.5 h-3.5" /> Polygon PoS Testnet Certified
+              <Globe className="w-3.5 h-3.5" /> {t('footer_polygon_cert')}
             </div>
           </div>
         </div>

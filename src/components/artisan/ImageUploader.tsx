@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, X, Camera, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface ImageUploaderProps {
   images: string[];
@@ -11,14 +12,6 @@ interface ImageUploaderProps {
   minImages?: number;
 }
 
-const REQUIRED_SLOTS = [
-  { key: 'front', label: 'Front View *', desc: 'Main product front facing photo' },
-  { key: 'back', label: 'Back View *', desc: 'Reverse side weave / carving detail' },
-  { key: 'side', label: 'Side View *', desc: 'Profile angle & height scale' },
-  { key: 'detail', label: 'Detail View *', desc: 'Close-up of GI seal / handcraft mark' },
-  { key: 'extra', label: 'Additional View (Optional)', desc: 'Packaging or artisan crafting process' }
-];
-
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
   images,
   onChange,
@@ -27,8 +20,17 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   maxImages = 5,
   minImages = 4
 }) => {
+  const { t } = useAuth();
   const { showToast } = useNotification();
   const [dragActiveSlot, setDragActiveSlot] = useState<number | null>(null);
+
+  const requiredSlots = [
+    { key: 'front', label: t('uploader_slot_front'), desc: t('uploader_slot_front_desc') },
+    { key: 'back', label: t('uploader_slot_back'), desc: t('uploader_slot_back_desc') },
+    { key: 'side', label: t('uploader_slot_side'), desc: t('uploader_slot_side_desc') },
+    { key: 'detail', label: t('uploader_slot_detail'), desc: t('uploader_slot_detail_desc') },
+    { key: 'extra', label: t('uploader_slot_extra'), desc: t('uploader_slot_extra_desc') }
+  ];
 
   const handleFileSelect = (fileList: FileList | null, index: number) => {
     if (!fileList || fileList.length === 0) return;
@@ -37,12 +39,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     
     // File validation
     if (!file.type.startsWith('image/')) {
-      showToast('Invalid File Type', 'Please upload JPG, PNG, or WebP images.', 'error');
+      showToast('Invalid File Type', t('uploader_invalid_type'), 'error');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      showToast('File Too Large', 'Maximum allowed image size is 5MB per file.', 'error');
+      showToast('File Too Large', t('uploader_too_large'), 'error');
       return;
     }
 
@@ -59,7 +61,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         onFilesChange(updatedFiles);
       }
 
-      showToast('Image Uploaded', `${REQUIRED_SLOTS[index].label} added successfully.`, 'success');
+      showToast('Image Uploaded', `${requiredSlots[index].label} added successfully.`, 'success');
     };
     reader.readAsDataURL(file);
   };
@@ -90,16 +92,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 flex items-start gap-3">
         <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div className="text-xs space-y-1">
-          <p className="font-semibold text-sm">Mandatory Multi-Angle Reference Photos</p>
+          <p className="font-semibold text-sm">{t('uploader_banner_title')}</p>
           <p className="leading-relaxed">
-            “Upload multiple images from different angles (4–5 photos). Front, Back, Side, and Detail views are required reference baselines for GI verification.”
+            {t('uploader_banner_desc')}
           </p>
         </div>
       </div>
 
       {/* Grid of Upload Slots */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {REQUIRED_SLOTS.slice(0, maxImages).map((slot, index) => {
+        {requiredSlots.slice(0, maxImages).map((slot, index) => {
           const hasImage = !!images[index];
           const isRequired = index < minImages;
 
@@ -181,12 +183,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
       {/* Progress Counter */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1 pt-1">
-        <span>Uploaded: <strong className="text-slate-800">{images.filter(Boolean).length} / 5</strong> photos</span>
+        <span>{t('uploader_progress_uploaded')}: <strong className="text-slate-800">{images.filter(Boolean).length} / 5</strong> {t('uploader_progress_photos')}</span>
         <span>
           {images.filter(Boolean).length < minImages ? (
-            <span className="text-amber-700 font-medium">⚠️ Minimum {minImages} photos required before submission</span>
+            <span className="text-amber-700 font-medium">{t('uploader_progress_min_required')}</span>
           ) : (
-            <span className="text-emerald-700 font-medium">✓ Ready for Verification</span>
+            <span className="text-emerald-700 font-medium">{t('uploader_progress_ready')}</span>
           )}
         </span>
       </div>

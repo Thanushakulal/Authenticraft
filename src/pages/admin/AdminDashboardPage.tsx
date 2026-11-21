@@ -47,7 +47,7 @@ export const AdminDashboardPageContent: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
         <div className="w-12 h-12 border-4 border-heritage-indigo border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-sm font-heritage font-bold text-slate-800">Loading GI Admin Portal...</p>
+        <p className="text-sm font-heritage font-bold text-slate-800">{t('admin_loading_analytics')}</p>
       </div>
     );
   }
@@ -58,11 +58,11 @@ export const AdminDashboardPageContent: React.FC = () => {
         <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto shadow-sm">
           <AlertTriangle className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-heritage font-bold text-slate-900">Unable to load admin data</h2>
+        <h2 className="text-xl font-heritage font-bold text-slate-900">{t('admin_error_analytics')}</h2>
         <p className="text-xs text-slate-500">An error occurred while communicating with the admin service layer.</p>
         <div className="pt-2 flex justify-center">
           <Button variant="primary" onClick={loadAdminData} icon={<RefreshCw className="w-4 h-4" />}>
-            Retry Loading Admin Portal
+            {t('btn_retry')}
           </Button>
         </div>
       </div>
@@ -77,7 +77,7 @@ export const AdminDashboardPageContent: React.FC = () => {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-heritage font-bold">{t('admin_dash_title')}</h1>
             <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono border border-amber-500/30">
-              Executive View
+              {t('nav_admin_portal')}
             </span>
           </div>
           <p className="text-xs text-slate-300">{t('admin_dash_subtitle')}</p>
@@ -128,14 +128,14 @@ export const AdminDashboardPageContent: React.FC = () => {
           </div>
           <Link to="/admin/products">
             <Button variant="outline" size="sm">
-              View All Products
+              {t('nav_products')}
             </Button>
           </Link>
         </div>
 
         {pendingProducts.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500 font-mono">
-            No products awaiting approval.
+            {t('empty_no_data')}
           </div>
         ) : (
           <div className="space-y-3">

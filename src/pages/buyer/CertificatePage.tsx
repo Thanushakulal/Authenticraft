@@ -5,10 +5,12 @@ import { productService } from '../../services/productService';
 import type { Certificate, Product } from '../../types';
 import { DigitalCertificateCard } from '../../components/buyer/DigitalCertificateCard';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 import { API_BASE_URL } from '../../services/apiConfig';
 
 export const CertificatePage: React.FC = () => {
+  const { t } = useAuth();
   const { certificateId } = useParams<{ certificateId: string }>();
   const navigate = useNavigate();
   const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -69,7 +71,7 @@ export const CertificatePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center text-xs font-mono text-slate-500">
-        Fetching Certificate from Ethereum Sepolia Blockchain...
+        {t('cert_fetching')}
       </div>
     );
   }
@@ -77,8 +79,8 @@ export const CertificatePage: React.FC = () => {
   if (!certificate && !product) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-sm font-semibold text-slate-800">Certificate Not Found</p>
-        <button onClick={() => navigate(-1)} className="text-xs text-heritage-terracotta underline">Go Back</button>
+        <p className="text-sm font-semibold text-slate-800">{t('cert_not_found')}</p>
+        <button onClick={() => navigate(-1)} className="text-xs text-heritage-terracotta underline">{t('cert_back_to_verify')}</button>
       </div>
     );
   }
@@ -89,7 +91,7 @@ export const CertificatePage: React.FC = () => {
         onClick={() => navigate(-1)}
         className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-heritage-terracotta"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Verification
+        <ArrowLeft className="w-4 h-4" /> {t('cert_back_to_verify')}
       </button>
 
       <DigitalCertificateCard certificate={certificate} product={product} />

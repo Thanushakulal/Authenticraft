@@ -6,6 +6,7 @@ import { StatusBadge } from '../common/Badge';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { reportService } from '../../services/reportService';
 import { useNotification } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface CounterfeitInspectorModalProps {
   report: Report | null;
@@ -22,6 +23,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
   onUpdated,
   onUpdateStatus
 }) => {
+  const { t } = useAuth();
   const { showToast } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
   const [adminNotes, setAdminNotes] = useState(report?.adminNotes || '');
@@ -42,7 +44,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Counterfeit & Infringement Forensic Inspector" maxWidth="4xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('forensic_modal_title')} maxWidth="4xl">
       <div className="space-y-6 text-xs">
         {/* Report Overview Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -53,7 +55,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
                 {report.reportId}
               </span>
             </div>
-            <p className="text-slate-500 font-mono text-[11px]">Product Target ID: {report.productId}</p>
+            <p className="text-slate-500 font-mono text-[11px]">{t('forensic_target_id')}: {report.productId}</p>
           </div>
           <StatusBadge status={report.status} />
         </div>
@@ -62,7 +64,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Buyer Uploaded Evidence Image */}
           <div className="space-y-2">
-            <span className="font-semibold text-slate-700 block">Buyer Uploaded Evidence Photo:</span>
+            <span className="font-semibold text-slate-700 block">{t('forensic_buyer_photo')}</span>
             <div className="aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 relative">
               <img
                 src={report.reportImage || 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=600'}
@@ -74,25 +76,25 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
 
           {/* AI Forensic Scores & Discrepancies */}
           <div className="space-y-3">
-            <span className="font-semibold text-slate-700 block">System Verification Findings:</span>
+            <span className="font-semibold text-slate-700 block">{t('forensic_findings')}</span>
             <div className="space-y-2 bg-slate-50 p-4 rounded-2xl border border-slate-200">
               <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                <span className="text-slate-600">Reported Category Reason:</span>
+                <span className="text-slate-600">{t('forensic_category_reason')}</span>
                 <span className="font-bold text-red-600">{report.reason}</span>
               </div>
 
               <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                <span className="text-slate-600">Physical Tag QR Check:</span>
+                <span className="text-slate-600">{t('verify_qr_status')}:</span>
                 <span className="font-mono font-bold text-slate-900">{report.qrStatus || 'Invalid / Copied'}</span>
               </div>
 
               <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                <span className="text-slate-600">Blockchain Record Status:</span>
+                <span className="text-slate-600">{t('verify_blockchain_status')}:</span>
                 <span className="font-mono font-bold text-slate-900">{report.blockchainStatus || 'Unverified'}</span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-slate-600">AI Visual Match Score:</span>
+                <span className="text-slate-600">{t('ai_score_label')}:</span>
                 <span className="font-mono font-bold text-red-700">
                   {report.aiSimilarityScore ? `${report.aiSimilarityScore}%` : 'N/A'}
                 </span>
@@ -103,7 +105,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
 
         {/* Detailed Complaint Statement */}
         <div className="space-y-1">
-          <span className="font-semibold text-slate-700 block">Buyer Complaint Description:</span>
+          <span className="font-semibold text-slate-700 block">{t('report_desc_label')}</span>
           <p className="p-3 bg-red-50/50 rounded-xl border border-red-200 text-slate-700 leading-relaxed">
             {report.description}
           </p>
@@ -111,11 +113,11 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
 
         {/* Admin Enforcement Notes */}
         <div className="space-y-1.5 pt-2 border-t border-slate-100">
-          <label className="font-semibold text-slate-800 block">GI Authority Enforcement Notes:</label>
+          <label className="font-semibold text-slate-800 block">{t('admin_notes_label')}</label>
           <textarea
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder="Enter official investigation notes or legal action details..."
+            placeholder={t('forensic_notes_placeholder')}
             rows={3}
             className="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
           />
@@ -124,7 +126,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
         {/* Action Controls */}
         <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100">
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
+            {t('btn_close')}
           </Button>
 
           <div className="flex flex-wrap gap-2">
@@ -134,7 +136,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
               onClick={() => handleStatusChange('Under Review')}
               isLoading={isLoading}
             >
-              Keep Under Review
+              {t('badge_under_review')}
             </Button>
             <Button
               variant="primary"
@@ -144,7 +146,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
               isLoading={isLoading}
               icon={<AlertTriangle className="w-3.5 h-3.5" />}
             >
-              Confirm Counterfeit
+              {t('forensic_action_suspicious')}
             </Button>
             <Button
               variant="gold"
@@ -153,7 +155,7 @@ export const CounterfeitInspectorModal: React.FC<CounterfeitInspectorModalProps>
               isLoading={isLoading}
               icon={<CheckCircle2 className="w-3.5 h-3.5" />}
             >
-              Mark Resolved
+              {t('forensic_action_resolved')}
             </Button>
           </div>
         </div>

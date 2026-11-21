@@ -36,7 +36,7 @@ export const AdminArtisansPageContent: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-heritage-indigo border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-xs text-slate-500 font-mono">Loading Artisan Registry...</p>
+        <p className="text-xs text-slate-500 font-mono">{t('admin_loading_artisans')}</p>
       </div>
     );
   }
@@ -45,9 +45,9 @@ export const AdminArtisansPageContent: React.FC = () => {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-        <h2 className="text-lg font-heritage font-bold text-slate-900">Unable to load artisan registry</h2>
+        <h2 className="text-lg font-heritage font-bold text-slate-900">{t('admin_error_artisans')}</h2>
         <Button variant="primary" onClick={fetchArtisans} icon={<RefreshCw className="w-4 h-4" />}>
-          Retry
+          {t('btn_retry')}
         </Button>
       </div>
     );
@@ -71,7 +71,7 @@ export const AdminArtisansPageContent: React.FC = () => {
         <div className="relative w-full sm:w-72">
           <input
             type="text"
-            placeholder="Search artisan by name or ID..."
+            placeholder={t('admin_search_artisan')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
@@ -83,7 +83,7 @@ export const AdminArtisansPageContent: React.FC = () => {
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500 font-mono">
-            No artisans registered yet.
+            {t('admin_no_artisans')}
           </div>
         ) : (
           <div className="overflow-x-auto">

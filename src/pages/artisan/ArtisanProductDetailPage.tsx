@@ -10,14 +10,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { ArrowLeft, AlertTriangle, Edit3, X, Upload, CheckCircle2, RefreshCw } from 'lucide-react';
 
-const REQUIRED_SLOTS = [
-  { key: 'front', label: 'Front View', desc: 'Main front angle' },
-  { key: 'back', label: 'Back View', desc: 'Reverse side' },
-  { key: 'side', label: 'Side View', desc: 'Profile angle' },
-  { key: 'detail', label: 'Detail View', desc: 'GI seal / close-up' },
-  { key: 'additional', label: 'Additional View (Optional)', desc: 'Packaging or craft process' }
-];
-
 export const ArtisanProductDetailPage: React.FC = () => {
   const { t } = useAuth();
   const { showToast } = useNotification();
@@ -25,6 +17,14 @@ export const ArtisanProductDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const requiredSlots = [
+    { key: 'front', label: t('uploader_slot_front'), desc: t('uploader_slot_front_desc') },
+    { key: 'back', label: t('uploader_slot_back'), desc: t('uploader_slot_back_desc') },
+    { key: 'side', label: t('uploader_slot_side'), desc: t('uploader_slot_side_desc') },
+    { key: 'detail', label: t('uploader_slot_detail'), desc: t('uploader_slot_detail_desc') },
+    { key: 'additional', label: t('uploader_slot_extra'), desc: t('uploader_slot_extra_desc') }
+  ];
 
   // Edit & Resubmit state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -290,7 +290,7 @@ export const ArtisanProductDetailPage: React.FC = () => {
                 ))
               ) : (
                 <div className="col-span-3 text-xs text-slate-400 font-mono py-4 text-center">
-                  No images uploaded
+                  {t('detail_no_images')}
                 </div>
               )}
             </div>
@@ -428,10 +428,10 @@ export const ArtisanProductDetailPage: React.FC = () => {
                   {t('add_product_photos_title')}
                 </label>
                 <p className="text-[11px] text-slate-500">
-                  Select new image files to replace existing reference view photos:
+                  {t('detail_replace_photos_desc')}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {REQUIRED_SLOTS.map((slot, idx) => {
+                  {requiredSlots.map((slot, idx) => {
                     const existingImage = product.productImages?.[idx];
                     const preview = replacementPreviews[slot.key];
                     return (
@@ -447,13 +447,13 @@ export const ArtisanProductDetailPage: React.FC = () => {
                             <img src={existingImage} alt={slot.label} className="w-full h-full object-cover opacity-80" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px]">
-                              Empty
+                              {t('detail_empty_slot')}
                             </div>
                           )}
                         </div>
                         <label className="flex items-center justify-center gap-1.5 w-full py-1.5 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg cursor-pointer text-[11px] font-medium transition-colors">
                           <Upload className="w-3 h-3 text-slate-500" />
-                          <span>{preview ? 'Change' : 'Replace'}</span>
+                          <span>{t('btn_replace')}</span>
                           <input
                             type="file"
                             accept="image/*"

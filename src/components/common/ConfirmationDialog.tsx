@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { AlertTriangle } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -21,11 +22,14 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   onConfirm,
   title,
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'primary',
   isLoading = false
 }) => {
+  const { t } = useAuth();
+  const effectiveConfirmText = confirmText || t('btn_confirm');
+  const effectiveCancelText = cancelText || t('btn_cancel');
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm">
       <div className="text-center space-y-4">
@@ -38,10 +42,10 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         </div>
         <div className="flex gap-3 pt-3">
           <Button variant="ghost" onClick={onClose} className="flex-1">
-            {cancelText}
+            {effectiveCancelText}
           </Button>
           <Button variant={variant} onClick={onConfirm} isLoading={isLoading} className="flex-1">
-            {confirmText}
+            {effectiveConfirmText}
           </Button>
         </div>
       </div>

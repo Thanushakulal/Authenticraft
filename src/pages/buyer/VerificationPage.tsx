@@ -52,7 +52,7 @@ export const VerificationPage: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-heritage-terracotta border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-xs text-slate-500 font-mono">Verifying product authenticity against Ethereum Sepolia...</p>
+        <p className="text-xs text-slate-500 font-mono">{t('verify_loading_chain')}</p>
       </div>
     );
   }
@@ -62,9 +62,9 @@ export const VerificationPage: React.FC = () => {
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-6">
         <AlertCircle className="w-16 h-16 text-amber-500 mx-auto" />
         <div className="space-y-2">
-          <h2 className="text-2xl font-heritage font-bold text-slate-900">❌ PRODUCT NOT FOUND</h2>
-          <p className="text-xs text-slate-500 font-mono">We could not find this product in the AuthentiCraft registry.</p>
-          <p className="text-xs font-mono text-slate-400">Queried ID: {productIdQuery}</p>
+          <h2 className="text-2xl font-heritage font-bold text-slate-900">{t('verify_not_found_title')}</h2>
+          <p className="text-xs text-slate-500 font-mono">{t('verify_not_found_desc')}</p>
+          <p className="text-xs font-mono text-slate-400">{t('verify_queried_id')}: {productIdQuery}</p>
         </div>
         <Button variant="primary" onClick={() => setScannerOpen(true)} icon={<QrCode className="w-4 h-4" />}>
           {t('qr_try_again_btn')}
@@ -79,12 +79,12 @@ export const VerificationPage: React.FC = () => {
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-6">
         <AlertTriangle className="w-16 h-16 text-amber-600 mx-auto" />
         <div className="space-y-2">
-          <h2 className="text-2xl font-heritage font-bold text-slate-900">⚠️ VERIFICATION SERVICE UNAVAILABLE</h2>
+          <h2 className="text-2xl font-heritage font-bold text-slate-900">{t('verify_service_unavailable_title')}</h2>
           <p className="text-xs text-slate-600 font-mono">{verificationRes.message || 'Could not connect to the backend verification server.'}</p>
-          <p className="text-xs font-mono text-slate-400">Queried Product ID: {productIdQuery}</p>
+          <p className="text-xs font-mono text-slate-400">{t('verify_queried_id')}: {productIdQuery}</p>
         </div>
         <Button variant="primary" onClick={() => window.location.reload()}>
-          Retry Connection
+          {t('btn_retry')}
         </Button>
       </div>
     );
@@ -130,9 +130,9 @@ export const VerificationPage: React.FC = () => {
                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
               </div>
               <div>
-                <span className="text-xs font-mono tracking-widest text-emerald-400 uppercase font-bold">Verified Authenticity</span>
+                <span className="text-xs font-mono tracking-widest text-emerald-400 uppercase font-bold">{t('verify_status_authentic_tag')}</span>
                 <h1 className="text-2xl sm:text-3xl font-heritage font-bold text-white flex items-center gap-2">
-                  ✅ AUTHENTIC PRODUCT
+                  {t('verify_status_authentic_title')}
                 </h1>
               </div>
             </div>
@@ -143,7 +143,7 @@ export const VerificationPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-mono font-semibold transition-all flex items-center gap-2 shadow"
               >
-                <span>View on Etherscan</span>
+                <span>{t('verify_etherscan_btn')}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
@@ -156,19 +156,19 @@ export const VerificationPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-emerald-800/80 text-xs text-emerald-200 font-medium">
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>✓ GI Admin Approved</span>
+              <span>{t('verify_badge_admin_approved')}</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>✓ Registered on Sepolia</span>
+              <span>{t('verify_badge_sepolia_reg')}</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>✓ Hash Verified</span>
+              <span>{t('verify_badge_hash_verified')}</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>✓ Data Record Match</span>
+              <span>{t('verify_badge_record_match')}</span>
             </div>
           </div>
         </div>
@@ -181,9 +181,9 @@ export const VerificationPage: React.FC = () => {
               <AlertTriangle className="w-10 h-10 text-amber-400" />
             </div>
             <div>
-              <span className="text-xs font-mono tracking-widest text-amber-400 uppercase font-bold">Verification Failure</span>
+              <span className="text-xs font-mono tracking-widest text-amber-400 uppercase font-bold">{t('verify_status_failed_tag')}</span>
               <h1 className="text-2xl sm:text-3xl font-heritage font-bold text-amber-200">
-                ⚠️ VERIFICATION FAILED
+                {t('verify_status_failed_title')}
               </h1>
             </div>
           </div>
@@ -205,7 +205,7 @@ export const VerificationPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-7 h-7 text-amber-400 shrink-0" />
             <div>
-              <h2 className="text-xl font-heritage font-bold text-amber-200">⚠️ NOT BLOCKCHAIN VERIFIED</h2>
+              <h2 className="text-xl font-heritage font-bold text-amber-200">{t('verify_status_not_bc_title')}</h2>
               <p className="text-xs text-slate-300 mt-1">{verificationRes.message}</p>
             </div>
           </div>
@@ -217,7 +217,7 @@ export const VerificationPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <AlertCircle className="w-7 h-7 text-slate-400 shrink-0" />
             <div>
-              <h2 className="text-xl font-heritage font-bold text-slate-200">⚠️ PENDING GI APPROVAL</h2>
+              <h2 className="text-xl font-heritage font-bold text-slate-200">{t('verify_status_pending_title')}</h2>
               <p className="text-xs text-slate-300 mt-1">{verificationRes.message}</p>
             </div>
           </div>
@@ -229,7 +229,7 @@ export const VerificationPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <AlertCircle className="w-7 h-7 text-slate-400 shrink-0" />
             <div>
-              <h2 className="text-xl font-heritage font-bold text-slate-200">⚠️ VERIFICATION TEMPORARILY UNAVAILABLE</h2>
+              <h2 className="text-xl font-heritage font-bold text-slate-200">{t('verify_status_unavail_title')}</h2>
               <p className="text-xs text-slate-300 mt-1">{verificationRes.message}</p>
             </div>
           </div>

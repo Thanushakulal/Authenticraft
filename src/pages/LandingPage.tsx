@@ -51,11 +51,6 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-heritage-terracotta text-xs font-semibold shadow-sm">
-                <Award className="w-4 h-4 text-heritage-gold" />
-                <span>{t('hero_tag')}</span>
-              </div>
-
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-heritage font-bold text-slate-900 leading-tight tracking-tight">
                 {t('hero_title_1')} <br />
                 <span className="bg-gradient-to-r from-heritage-terracotta via-heritage-gold to-heritage-indigo bg-clip-text text-transparent">

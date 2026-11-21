@@ -28,3 +28,18 @@ dist-ssr
 .env.*
 !.env.example
 *.local
+
+# Academic Reports & Temporary Analysis Files
+*.docx
+*.docx.bak
+*.bak
+*.pdf
+docx_content.txt
+paragraphs_dump.txt
+paragraphs_revised.json
+ai_report.txt
+humanize_tool/
+__pycache__/
+*.pyc
+*.pyo
+

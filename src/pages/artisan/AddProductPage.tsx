@@ -117,7 +117,7 @@ export const AddProductPage: React.FC = () => {
             </p>
             <div className="pt-4 flex justify-center gap-3">
               <Button variant="outline" size="sm" onClick={() => { setIsSuccess(false); setImages([]); setImageFiles([]); setFormData({ productName: '', giCategory: 'Wooden Toys & Craft', origin: '', description: '', creationDate: new Date().toISOString().split('T')[0] }); }}>
-                + Register Another Handicraft
+                {t('add_register_another')}
               </Button>
               <Button variant="primary" size="sm" onClick={() => navigate('/artisan/my-products')}>
                 {t('nav_my_products')}
@@ -128,7 +128,7 @@ export const AddProductPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-6 text-xs">
             <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 font-mono text-slate-700 flex flex-wrap justify-between gap-2">
               <span>{t('verify_master_artisan')}: <strong className="text-slate-900">{artisanName}</strong></span>
-              <span>Artisan ID: <strong className="text-heritage-terracotta">{artisanId}</strong></span>
+              <span>{t('artisan_id_label')}: <strong className="text-heritage-terracotta">{artisanId}</strong></span>
             </div>
 
             <div className="space-y-1.5">

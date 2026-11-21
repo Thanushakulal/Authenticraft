@@ -190,8 +190,26 @@ export const productService = {
     return [];
   },
 
-  getAdminProducts: async (): Promise<Product[]> => {
-    return productService.getPendingProducts();
+  getAdminProducts: async (status: 'pending' | 'approved' | 'correction_requested' | 'rejected' | 'all' = 'pending'): Promise<Product[]> => {
+    const token = localStorage.getItem('authenticraft_token');
+    if (token) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/products?status=${encodeURIComponent(status)}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+        if (response.ok && data.success && Array.isArray(data.products)) {
+          return data.products;
+        }
+      } catch (err) {
+        console.error(`Failed to fetch admin products (status: ${status}) from API:`, err);
+      }
+    }
+    return [];
   },
 
   approveProduct: async (

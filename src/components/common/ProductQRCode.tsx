@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Download, Printer, QrCode, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
 import { Button } from './Button';
 import type { Product } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export interface ProductQRCodeProps {
   productId?: string;
@@ -34,9 +35,10 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
   size = 200,
   className = ''
 }) => {
+  const { t } = useAuth();
   const pId = product?.productId || propId || '';
   const pName = product?.productName || propName || 'Handicraft Product';
-  const vStatus = (product?.verificationStatus || propStatus || '').toString().toLowerCase();
+  const vStatus = (product?.verificationStatus || product?.status || propStatus || '').toString().toLowerCase();
   const bcStatus = (product?.blockchainStatus || propBcStatus || '').toString().toLowerCase();
   const txHash = product?.blockchainTransactionHash || product?.blockchainTransactionId || propTxHash || '';
   const giCat = product?.giCategory || propGiCategory || 'Authentic GI Handicraft';
@@ -122,16 +124,16 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
         <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mx-auto text-amber-700">
           <QrCode className="w-5 h-5" />
         </div>
-        <h4 className="text-xs font-heritage font-bold text-slate-800">Authenticity QR Code Unavailable</h4>
+        <h4 className="text-xs font-heritage font-bold text-slate-800">{t('qr_unavailable_title')}</h4>
         <p className="text-[11px] text-slate-600 max-w-sm mx-auto leading-relaxed">
           {!isApproved
-            ? 'Official QR code will be generated automatically after GI Admin approves this product.'
-            : 'Official QR code requires completed Ethereum Sepolia blockchain registration.'}
+            ? t('qr_unavailable_desc_approval')
+            : t('qr_unavailable_desc_blockchain')}
         </p>
         <div className="flex items-center justify-center gap-2 pt-1 text-[10px] font-mono text-amber-800 font-semibold">
-          <span>GI Approval: {isApproved ? '✓ Approved' : '⏳ Pending'}</span>
+          <span>{t('qr_status_gi_approval')}: {isApproved ? `✓ ${t('qr_status_approved')}` : `⏳ ${t('qr_status_pending')}`}</span>
           <span>•</span>
-          <span>Blockchain: {isRegistered ? '✓ Registered' : '⏳ Pending'}</span>
+          <span>{t('qr_status_blockchain')}: {isRegistered ? `✓ ${t('qr_status_registered')}` : `⏳ ${t('qr_status_pending')}`}</span>
         </div>
       </div>
     );
@@ -172,7 +174,7 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
             />
           ) : (
             <div className="w-44 h-44 flex items-center justify-center text-slate-400 font-mono text-xs">
-              {error || 'Generating QR...'}
+              {error || t('qr_generating')}
             </div>
           )}
           <span className="text-[10px] font-mono text-slate-500 mt-2 font-bold tracking-wider">
@@ -184,7 +186,7 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
         <div className="space-y-3 flex-1 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Official Authenticity QR
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {t('qr_official_badge')}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-mono font-semibold">
               {giCat}
@@ -194,14 +196,14 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
           <div>
             <h3 className="text-lg font-heritage font-bold text-slate-900">{pName}</h3>
             <p className="text-xs text-slate-500 font-sans mt-0.5">
-              Master Artisan: <strong className="text-slate-700">{artisan}</strong>
+              {t('qr_master_artisan')}: <strong className="text-slate-700">{artisan}</strong>
             </p>
           </div>
 
           <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-mono space-y-1 text-slate-700">
             <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
               <Lock className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Blockchain: Registered on Ethereum Sepolia</span>
+              <span>{t('qr_status_blockchain')}: {t('badge_registered_sepolia')}</span>
             </div>
             {txHash && (
               <p className="text-[10px] text-slate-500 font-mono truncate" title={txHash}>
@@ -221,7 +223,7 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
               onClick={handleDownload}
               icon={<Download className="w-3.5 h-3.5" />}
             >
-              Download QR (PNG)
+              {t('qr_btn_download')}
             </Button>
             <Button
               variant="secondary"
@@ -229,7 +231,7 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
               onClick={handlePrint}
               icon={<Printer className="w-3.5 h-3.5" />}
             >
-              Print Tag
+              {t('qr_btn_print_tag')}
             </Button>
           </div>
         </div>
@@ -242,7 +244,7 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
             <ShieldCheck className="w-8 h-8 text-amber-800" />
             <div className="text-left">
               <h1 className="text-xl font-heritage font-bold tracking-tight">AuthentiCraft</h1>
-              <p className="text-[10px] font-mono tracking-widest text-amber-800 uppercase">GI Product Verification Tag</p>
+              <p className="text-[10px] font-mono tracking-widest text-amber-800 uppercase">{t('qr_print_tag_header')}</p>
             </div>
           </div>
 
@@ -255,12 +257,12 @@ export const ProductQRCode: React.FC<ProductQRCodeProps> = ({
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-slate-900">{pName}</h2>
             <p className="text-xs text-slate-600 font-mono">Product ID: {pId}</p>
-            <p className="text-xs text-slate-600">Category: {giCat} | Artisan: {artisan}</p>
+            <p className="text-xs text-slate-600">{t('cert_gi_category')}: {giCat} | {t('qr_master_artisan')}: {artisan}</p>
           </div>
 
           <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs font-semibold text-amber-950 space-y-0.5">
-            <p className="font-bold">Scan to Verify Authenticity</p>
-            <p className="text-[10px] text-amber-800 font-mono">Network: Ethereum Sepolia Testnet</p>
+            <p className="font-bold">{t('qr_print_gi_guarantee')}</p>
+            <p className="text-[10px] text-amber-800 font-mono">{t('qr_immutable_ledger')}</p>
           </div>
 
           <p className="text-[9px] text-slate-400 font-mono pt-2 border-t border-slate-200">

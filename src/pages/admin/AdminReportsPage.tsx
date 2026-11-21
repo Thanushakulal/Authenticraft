@@ -37,7 +37,7 @@ export const AdminReportsPageContent: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-heritage-indigo border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-xs text-slate-500 font-mono">Loading Reports Log...</p>
+        <p className="text-xs text-slate-500 font-mono">{t('admin_loading_reports')}</p>
       </div>
     );
   }
@@ -46,9 +46,9 @@ export const AdminReportsPageContent: React.FC = () => {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-        <h2 className="text-lg font-heritage font-bold text-slate-900">Unable to load reports</h2>
+        <h2 className="text-lg font-heritage font-bold text-slate-900">{t('admin_error_reports')}</h2>
         <Button variant="primary" onClick={fetchReports} icon={<RefreshCw className="w-4 h-4" />}>
-          Retry
+          {t('btn_retry')}
         </Button>
       </div>
     );
@@ -66,7 +66,7 @@ export const AdminReportsPageContent: React.FC = () => {
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         {reports.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500 font-mono">
-            No counterfeit reports yet.
+            {t('admin_no_reports')}
           </div>
         ) : (
           <div className="overflow-x-auto">

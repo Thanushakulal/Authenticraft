@@ -1,11 +1,13 @@
 import React from 'react';
 import type { AnalyticsSummary } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 interface AnalyticsChartsProps {
   data: AnalyticsSummary;
 }
 
 export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
+  const { t } = useAuth();
   // Defensive fallbacks for arrays
   const giCategories = data?.productsByGiCategory || [];
   const regions = data?.artisanRegistrationsByRegion || [];
@@ -21,14 +23,14 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="text-sm font-heritage font-bold text-slate-900">
-            Registered Products by GI Category
+            {t('chart_gi_category_title')}
           </h3>
-          <span className="text-xs text-slate-400 font-mono">Live DB Count</span>
+          <span className="text-xs text-slate-400 font-mono">{t('chart_live_db')}</span>
         </div>
 
         <div className="space-y-3">
           {giCategories.length === 0 ? (
-            <p className="text-xs text-slate-400 font-mono text-center py-4">No product category data registered yet.</p>
+            <p className="text-xs text-slate-400 font-mono text-center py-4">{t('chart_no_gi_data')}</p>
           ) : (
             giCategories.map((cat, i) => {
               const percentage = Math.round(((cat.count || 0) / maxGiCount) * 100);
@@ -39,7 +41,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
                 <div key={cat.category || i} className="space-y-1">
                   <div className="flex justify-between text-xs font-medium text-slate-700">
                     <span>{cat.category}</span>
-                    <span className="font-mono font-bold text-slate-900">{cat.count || 0} items</span>
+                    <span className="font-mono font-bold text-slate-900">{cat.count || 0} {t('chart_items_suffix')}</span>
                   </div>
                   <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                     <div
@@ -58,14 +60,14 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="text-sm font-heritage font-bold text-slate-900">
-            Artisan Registrations by Region
+            {t('chart_region_title')}
           </h3>
-          <span className="text-xs text-slate-400 font-mono">Geographical Hubs</span>
+          <span className="text-xs text-slate-400 font-mono">{t('chart_geo_hubs')}</span>
         </div>
 
         <div className="space-y-3">
           {regions.length === 0 ? (
-            <p className="text-xs text-slate-400 font-mono text-center py-4">No artisan region data registered yet.</p>
+            <p className="text-xs text-slate-400 font-mono text-center py-4">{t('chart_no_region_data')}</p>
           ) : (
             regions.map((region, i) => {
               const pct = Math.round(((region.count || 0) / maxRegionCount) * 100);
@@ -74,7 +76,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
                 <div key={region.region || i} className="space-y-1">
                   <div className="flex justify-between text-xs font-medium text-slate-700">
                     <span>{region.region}</span>
-                    <span className="font-mono font-bold text-heritage-terracotta">{region.count || 0} Artisans</span>
+                    <span className="font-mono font-bold text-heritage-terracotta">{region.count || 0} {t('chart_artisans_suffix')}</span>
                   </div>
                   <div className="w-full h-3 bg-amber-50 rounded-full overflow-hidden border border-amber-200">
                     <div
@@ -94,9 +96,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ data }) => {
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-sm font-heritage font-bold text-slate-900">
-              Buyer Product Verification Activity Trend
+              {t('chart_monthly_trend_title')}
             </h3>
-            <p className="text-xs text-slate-500">Monthly QR scans and AI image analysis logs</p>
+            <p className="text-xs text-slate-500">{t('chart_monthly_trend_desc')}</p>
           </div>
           <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-mono font-bold">
             +38% vs Last Month

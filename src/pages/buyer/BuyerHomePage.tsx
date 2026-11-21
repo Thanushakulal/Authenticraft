@@ -5,9 +5,11 @@ import { QRScannerModal } from '../../components/buyer/QRScannerModal';
 import { productService } from '../../services/productService';
 import type { Product } from '../../types';
 import { storageDB } from '../../utils/storage';
+import { useAuth } from '../../context/AuthContext';
 import { QrCode, Search, ShieldCheck, ArrowRight, Award, Package, ToggleRight } from 'lucide-react';
 
 export const BuyerHomePage: React.FC = () => {
+  const { t } = useAuth();
   const navigate = useNavigate();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [productIdInput, setProductIdInput] = useState('');
@@ -40,15 +42,15 @@ export const BuyerHomePage: React.FC = () => {
 
         <div className="relative z-10 max-w-3xl space-y-6 text-center sm:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-mono">
-            <Award className="w-3.5 h-3.5" /> Official GI Authenticity Verification Portal
+            <Award className="w-3.5 h-3.5" /> {t('buyer_home_tag')}
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-heritage font-bold tracking-tight">
-            Verify a GI Handicraft
+            {t('buyer_home_title')}
           </h1>
 
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-sans">
-            “Verify the origin, artisan, GI information and physical authenticity of a handicraft before you buy.”
+            {t('buyer_home_subtitle')}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
@@ -59,20 +61,20 @@ export const BuyerHomePage: React.FC = () => {
               icon={<QrCode className="w-5 h-5 text-slate-900" />}
               className="w-full sm:w-auto shadow-lg"
             >
-              Scan QR Code
+              {t('buyer_btn_scan_qr')}
             </Button>
 
             <form onSubmit={handleManualSearch} className="w-full sm:w-auto flex-1 max-w-md">
               <div className="flex gap-2 p-1.5 bg-slate-800/90 rounded-2xl border border-slate-700">
                 <input
                   type="text"
-                  placeholder="Enter Product ID (e.g. AC-KA-1001)..."
+                  placeholder={t('hero_search_placeholder')}
                   value={productIdInput}
                   onChange={(e) => setProductIdInput(e.target.value)}
                   className="flex-1 px-3 py-2 text-xs font-mono text-white bg-transparent focus:outline-none placeholder-slate-400"
                 />
                 <Button type="submit" size="sm" variant="primary" icon={<Search className="w-3.5 h-3.5" />}>
-                  Inspect
+                  {t('buyer_manual_search_btn')}
                 </Button>
               </div>
             </form>
@@ -84,19 +86,19 @@ export const BuyerHomePage: React.FC = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-heritage font-bold text-slate-900">
-            Registered GI Handicrafts ({products.length})
+            {t('buyer_registered_collection')} ({products.length})
           </h3>
           <span className="text-xs text-slate-400 font-mono">
-            {isDemo ? 'Demo Mode Active' : 'Production Mode (Real DB Data)'}
+            {isDemo ? t('buyer_home_demo_active') : t('buyer_home_db_active')}
           </span>
         </div>
 
         {products.length === 0 ? (
           <div className="p-8 rounded-3xl bg-white border border-slate-200 text-center space-y-4 shadow-sm">
             <Package className="w-12 h-12 text-slate-300 mx-auto" />
-            <h4 className="text-base font-heritage font-bold text-slate-900">No products registered yet</h4>
+            <h4 className="text-base font-heritage font-bold text-slate-900">{t('buyer_home_empty_title')}</h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Scan a product QR code above, register as an artisan to submit products, or enable Demo Mode in the header to preview sample data.
+              {t('buyer_home_empty_desc')}
             </p>
             <div className="pt-2">
               <Button
@@ -133,7 +135,7 @@ export const BuyerHomePage: React.FC = () => {
                 </div>
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-heritage-terracotta">
-                  <span>Start Inspection</span>
+                  <span>{t('btn_view')}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </div>

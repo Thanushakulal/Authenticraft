@@ -35,7 +35,7 @@ export const AdminAnalyticsPageContent: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-3">
         <div className="w-10 h-10 border-4 border-heritage-indigo border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-xs text-slate-500 font-mono">Loading Analytics Statistics...</p>
+        <p className="text-xs text-slate-500 font-mono">{t('admin_loading_analytics')}</p>
       </div>
     );
   }
@@ -44,9 +44,9 @@ export const AdminAnalyticsPageContent: React.FC = () => {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-        <h2 className="text-lg font-heritage font-bold text-slate-900">Unable to load analytics</h2>
+        <h2 className="text-lg font-heritage font-bold text-slate-900">{t('admin_error_analytics')}</h2>
         <Button variant="primary" onClick={fetchStats} icon={<RefreshCw className="w-4 h-4" />}>
-          Retry
+          {t('btn_retry')}
         </Button>
       </div>
     );

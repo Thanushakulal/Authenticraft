@@ -108,7 +108,7 @@ export const VoiceInputModal: React.FC<VoiceInputModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={`${t('voice_modal_title')} (${selectedLanguage} - ${speechLangCode})`} maxWidth="md">
       <div className="space-y-6">
         <div className="flex items-center justify-between text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <span>Target Field: <strong className="text-slate-800">{fieldName}</strong></span>
+          <span>{t('voice_target_field')}: <strong className="text-slate-800">{fieldName}</strong></span>
           <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium font-mono">
             {speechLangCode}
           </span>
@@ -126,7 +126,7 @@ export const VoiceInputModal: React.FC<VoiceInputModalProps> = ({
                 <span className="absolute inset-0 rounded-full border-2 border-heritage-terracotta animate-ping opacity-30"></span>
               </button>
               <p className="text-sm font-semibold text-slate-800">{t('voice_tap_to_speak')}</p>
-              <p className="text-xs text-slate-500">Speak naturally in {selectedLanguage} ({speechLangCode}) to dictate text.</p>
+              <p className="text-xs text-slate-500">{t('voice_speak_prompt').replace('{lang}', `${selectedLanguage} (${speechLangCode})`)}</p>
             </div>
           )}
 
@@ -161,10 +161,10 @@ export const VoiceInputModal: React.FC<VoiceInputModalProps> = ({
             <div className="w-full space-y-3">
               <div className="flex items-center justify-between text-xs text-emerald-700 font-medium">
                 <span className="flex items-center gap-1">
-                  <Sparkles className="w-4 h-4 text-emerald-600" /> Speech Recognized ({selectedLanguage})
+                  <Sparkles className="w-4 h-4 text-emerald-600" /> {t('voice_recognized_title')} ({selectedLanguage})
                 </span>
                 <button onClick={startListening} className="text-heritage-terracotta hover:underline flex items-center gap-1">
-                  <RefreshCw className="w-3 h-3" /> Re-record
+                  <RefreshCw className="w-3 h-3" /> {t('voice_re_record')}
                 </button>
               </div>
 

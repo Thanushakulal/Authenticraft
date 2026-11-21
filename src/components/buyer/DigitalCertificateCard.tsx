@@ -51,7 +51,7 @@ export const DigitalCertificateCard: React.FC<DigitalCertificateCardProps> = ({ 
       title = t('cert_status_rejected');
       description = product?.rejectionReason
         ? `This craft was rejected by the GI Authority: "${product.rejectionReason}". Provenance certificates are only issued for authentic GI crafts approved by the registry.`
-        : 'This craft was rejected during GI Authority review. Provenance certificates are not issued for rejected submissions.';
+        : t('cert_status_rejected_desc');
       badgeBorder = 'border-red-200';
       badgeBg = 'bg-red-50/70';
       icon = <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />;
@@ -59,21 +59,21 @@ export const DigitalCertificateCard: React.FC<DigitalCertificateCardProps> = ({ 
       title = t('cert_status_correction');
       description = product?.rejectionReason
         ? `The GI Authority requested modifications: "${product.rejectionReason}". The certificate will be issued after the artisan updates and resubmits the craft for approval.`
-        : 'The GI Authority has requested corrections for this craft. The provenance certificate will be issued once resubmitted and approved.';
+        : t('cert_status_correction_desc');
       badgeBorder = 'border-amber-200';
       badgeBg = 'bg-amber-50/70';
       icon = <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto" />;
     } else if (isPendingApproval) {
       title = t('cert_status_pending');
-      description = 'This craft is currently undergoing visual and provenance review by the Geographical Indications Authority. A digital provenance certificate will be minted upon official approval.';
+      description = t('cert_status_pending_desc');
       badgeBorder = 'border-blue-200';
       badgeBg = 'bg-blue-50/70';
       icon = <Clock className="w-12 h-12 text-blue-500 mx-auto" />;
     } else if (isAwaitingBlockchain) {
       title = t('cert_status_approved_pending');
       description = bcStatus === 'failed'
-        ? 'Product was approved by the GI Authority, but the blockchain registration transaction failed. An administrator will reconcile or retry registration before the certificate activates.'
-        : 'Product has been approved by the GI Authority. The blockchain registration transaction is currently confirming on the Ethereum Sepolia network. The certificate will activate once confirmed.';
+        ? t('cert_status_blockchain_failed')
+        : t('cert_status_blockchain_desc');
       badgeBorder = 'border-amber-200';
       badgeBg = 'bg-amber-50/70';
       icon = <RefreshCw className="w-12 h-12 text-amber-600 mx-auto animate-spin" />;
@@ -88,10 +88,10 @@ export const DigitalCertificateCard: React.FC<DigitalCertificateCardProps> = ({ 
         </p>
         <div className="flex items-center justify-center gap-3 pt-2 text-[11px] font-mono font-semibold">
           <span className={`px-2.5 py-1 rounded-full border ${isApproved ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : isRejected ? 'bg-red-100 text-red-800 border-red-300' : 'bg-amber-100 text-amber-800 border-amber-300'}`}>
-            GI Approval: {isApproved ? '✓ Approved' : isRejected ? '✕ Rejected' : isCorrectionRequested ? '⚠️ Corrections' : '⏳ Pending'}
+            {t('cert_gi_approval_label')}: {isApproved ? `✓ ${t('badge_approved')}` : isRejected ? `✕ ${t('badge_rejected')}` : isCorrectionRequested ? `⚠️ ${t('badge_correction_requested')}` : `⏳ ${t('badge_pending')}`}
           </span>
           <span className={`px-2.5 py-1 rounded-full border ${isRegistered ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : bcStatus === 'failed' ? 'bg-red-100 text-red-800 border-red-300' : 'bg-slate-100 text-slate-700 border-slate-300'}`}>
-            Blockchain: {isRegistered ? '✓ Sepolia Registered' : bcStatus === 'failed' ? '✕ Failed' : '⏳ Pending'}
+            {t('cert_blockchain_label')}: {isRegistered ? `✓ ${t('verify_badge_sepolia_reg')}` : bcStatus === 'failed' ? `✕ ${t('badge_registration_failed')}` : `⏳ ${t('badge_pending')}`}
           </span>
         </div>
       </div>
@@ -307,7 +307,7 @@ export const DigitalCertificateCard: React.FC<DigitalCertificateCardProps> = ({ 
                 {t('cert_official_seal')}
               </span>
               <p className="text-[11px] text-slate-600 max-w-md italic">
-                This document certifies that the handicraft listed above is recognized under the Geographical Indications Registry of India and permanently anchored to the Ethereum Sepolia ledger.
+                {t('cert_legal_seal_notice')}
               </p>
             </div>
             <div className="text-center shrink-0 border-t sm:border-t-0 sm:border-l border-amber-900/10 pt-2 sm:pt-0 sm:pl-6">
@@ -315,9 +315,10 @@ export const DigitalCertificateCard: React.FC<DigitalCertificateCardProps> = ({ 
                 {t('cert_director_sig')}
               </div>
               <span className="text-[9px] font-mono text-emerald-700 font-semibold block mt-0.5">
-                Cryptographically Signed & Timestamped
+                {t('cert_signed_timestamped')}
               </span>
             </div>
+
           </div>
         </div>
       </div>
