@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Artisan } from '../models/Artisan.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
+import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 
 const generateToken = (id: string, role: string): string => {
   const secret = process.env.JWT_SECRET || 'default_jwt_secret';
@@ -32,7 +33,7 @@ export const registerArtisan = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { fullName, email, phone, password, preferredLanguage } = req.body;
+    const { fullName, email, phone, password, confirmPassword, preferredLanguage } = req.body;
 
     if (!fullName || !email || !phone || !password) {
       res.status(400).json({
@@ -42,10 +43,13 @@ export const registerArtisan = async (
       return;
     }
 
-    if (password.length < 6) {
+    const passwordValidation = validatePasswordPolicy(password, confirmPassword);
+    if (!passwordValidation.isValid) {
       res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long'
+        message: passwordValidation.errors[0],
+        errors: passwordValidation.errors,
+        requirements: passwordValidation.requirements
       });
       return;
     }

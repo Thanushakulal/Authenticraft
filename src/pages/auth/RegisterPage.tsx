@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
-import { UserCheck, ArrowRight } from 'lucide-react';
+import { UserCheck, ArrowRight, Eye, EyeOff, Check, X, Shield, Sparkles } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
+import { validatePasswordPolicy, generateSecurePassword } from '../../utils/passwordPolicy';
 
 export const RegisterPage: React.FC = () => {
   const { registerArtisan, setLanguage, t } = useAuth();
@@ -13,6 +14,10 @@ export const RegisterPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('');
   const [craft, setCraft] = useState('');
@@ -21,15 +26,25 @@ export const RegisterPage: React.FC = () => {
   const [idProofDetails, setIdProofDetails] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const policyResult = validatePasswordPolicy(password, confirmPassword);
+
+  const handleGeneratePassword = () => {
+    const generated = generateSecurePassword(18);
+    setPassword(generated);
+    setConfirmPassword(generated);
+    setPasswordTouched(true);
+    showToast('Strong Password Generated', 'An 18-character secure password has been generated and populated.', 'info');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !phone || !location || !password) {
-      showToast('Validation Error', 'Please complete all required fields.', 'error');
+    if (!name || !email || !phone || !location || !password || !confirmPassword) {
+      showToast(t('auth_toast_validation_error') || 'Validation Error', t('auth_toast_fill_all') || 'Please fill in all required fields.', 'error');
       return;
     }
 
-    if (password.length < 6) {
-      showToast('Validation Error', 'Password must be at least 6 characters long.', 'error');
+    if (!policyResult.isValid) {
+      showToast('Password Security Requirement', policyResult.errors[0], 'error');
       return;
     }
 
@@ -39,6 +54,7 @@ export const RegisterPage: React.FC = () => {
         name,
         email,
         password,
+        confirmPassword,
         phone,
         location,
         craft: craft || 'Traditional Lacware Crafting',
@@ -47,10 +63,10 @@ export const RegisterPage: React.FC = () => {
         idProofDetails: idProofDetails || 'Aadhaar Verified'
       });
       setLanguage(language);
-      showToast('Registration Successful', 'Welcome! Your artisan account has been created.', 'success');
+      showToast(t('auth_toast_reg_success') || 'Registration Successful', t('auth_toast_welcome_created') || 'Your artisan profile has been registered.', 'success');
       navigate('/artisan/dashboard');
     } catch (err: any) {
-      showToast('Registration Failed', err?.message || 'Could not complete artisan registration.', 'error');
+      showToast(t('auth_toast_reg_failed') || 'Registration Failed', err?.message || 'Could not complete artisan registration.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -68,6 +84,7 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Artisan Name & Email */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="font-semibold text-slate-700 block">{t('auth_artisan_name')}</label>
@@ -94,19 +111,8 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Artisan Phone & Location */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="font-semibold text-slate-700 block">{t('auth_password_label')}</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('auth_password_placeholder')}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
-              />
-            </div>
-
             <div className="space-y-1">
               <label className="font-semibold text-slate-700 block">{t('auth_artisan_phone')}</label>
               <input
@@ -118,20 +124,159 @@ export const RegisterPage: React.FC = () => {
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
               />
             </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-slate-700 block">{t('auth_artisan_location')}</label>
+              <input
+                type="text"
+                required
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder={t('auth_artisan_location_placeholder')}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
+              />
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="font-semibold text-slate-700 block">{t('auth_artisan_location')}</label>
-            <input
-              type="text"
-              required
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder={t('auth_artisan_location_placeholder')}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta"
-            />
+          {/* Password & Confirm Password */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="font-semibold text-slate-700 block">{t('auth_password_label')}</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordTouched(true);
+                  }}
+                  placeholder="Min 16 characters"
+                  className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-slate-700 block">Confirm Password *</label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-300 focus:ring-2 focus:ring-heritage-terracotta font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
           </div>
 
+          {/* Live Password Requirements & Strength Feedback */}
+          {(passwordTouched || password.length > 0 || confirmPassword.length > 0) && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-[11px]">
+              <div className="flex items-center justify-between text-slate-700 font-semibold">
+                <span className="flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-heritage-terracotta" />
+                  Password Policy Requirements
+                </span>
+                <button
+                  type="button"
+                  onClick={handleGeneratePassword}
+                  className="text-heritage-terracotta hover:underline font-mono inline-flex items-center gap-1 text-[11px]"
+                  title="Generate a cryptographically secure random password that satisfies all requirements"
+                >
+                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  Generate Strong Password
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600">
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.minLength ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>
+                  {policyResult.requirements.minLength ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[9px] shrink-0">•</span>
+                  )}
+                  <span>At least 16 characters ({password.length}/16)</span>
+                </div>
+
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.hasUpper ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>
+                  {policyResult.requirements.hasUpper ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[9px] shrink-0">•</span>
+                  )}
+                  <span>At least one uppercase letter (A-Z)</span>
+                </div>
+
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.hasLower ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>
+                  {policyResult.requirements.hasLower ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[9px] shrink-0">•</span>
+                  )}
+                  <span>At least one lowercase letter (a-z)</span>
+                </div>
+
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.hasNumber ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>
+                  {policyResult.requirements.hasNumber ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[9px] shrink-0">•</span>
+                  )}
+                  <span>At least one number (0-9)</span>
+                </div>
+
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.hasSpecial ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>
+                  {policyResult.requirements.hasSpecial ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[9px] shrink-0">•</span>
+                  )}
+                  <span>At least one special character (!@#$...)</span>
+                </div>
+
+                <div className={`flex items-center gap-1.5 transition-colors ${policyResult.requirements.notCommon ? 'text-emerald-700 font-medium' : 'text-rose-600 font-medium'}`}>
+                  {policyResult.requirements.notCommon ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <X className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  )}
+                  <span>Not common or easily guessed</span>
+                </div>
+              </div>
+
+              {confirmPassword.length > 0 && (
+                <div className={`flex items-center gap-1.5 pt-1 border-t border-slate-200 transition-colors ${policyResult.requirements.matchesConfirm ? 'text-emerald-700 font-medium' : 'text-rose-600 font-medium'}`}>
+                  {policyResult.requirements.matchesConfirm ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <X className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  )}
+                  <span>{policyResult.requirements.matchesConfirm ? 'Confirm password matches password' : 'Confirm password does not match password'}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Artisan Craft & GI Tag Category */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="font-semibold text-slate-700 block">{t('auth_artisan_craft')}</label>
@@ -159,6 +304,7 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Preferred Language & ID Proof */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="font-semibold text-slate-700 block">{t('auth_artisan_lang')}</label>

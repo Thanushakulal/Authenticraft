@@ -6,6 +6,7 @@ export interface RegisterArtisanPayload {
   name: string;
   email?: string;
   password?: string;
+  confirmPassword?: string;
   phone: string;
   location: string;
   craft: string;
@@ -95,6 +96,7 @@ export const authService = {
           email: payload.email,
           phone: payload.phone,
           password: payload.password || 'password123',
+          confirmPassword: payload.confirmPassword,
           preferredLanguage: payload.language || 'English'
         })
       });

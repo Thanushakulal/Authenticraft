@@ -21,12 +21,12 @@ export const LoginPage: React.FC = () => {
     setIsLoading(true);
     try {
       await login(email, password, role);
-      showToast('Welcome Back', `Successfully signed in as ${role}`, 'success');
+      showToast(t('auth_toast_welcome'), `${t('auth_toast_signed_in')} ${role}`, 'success');
       if (role === 'artisan') navigate('/artisan/dashboard');
       else if (role === 'admin') navigate('/admin/dashboard');
       else navigate('/verify');
     } catch (err: any) {
-      showToast('Sign In Failed', err?.message || 'Invalid credentials or connection error.', 'error');
+      showToast(t('auth_toast_signin_failed'), err?.message || 'Invalid credentials or connection error.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -96,6 +96,12 @@ export const LoginPage: React.FC = () => {
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
             </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Link to="/forgot-password" className="text-[11px] text-heritage-terracotta hover:underline">
+              {t('auth_forgot_link')}
+            </Link>
           </div>
 
           <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading} icon={<ArrowRight className="w-4 h-4" />}>
