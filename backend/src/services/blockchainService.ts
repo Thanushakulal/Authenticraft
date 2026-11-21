@@ -33,6 +33,21 @@ export interface RegisterProductResult {
   contractAddress: string;
 }
 
+export interface ProductRegistrationEventResult {
+  transactionHash: string;
+  blockNumber: number;
+  productHash: string;
+  timestamp: number;
+  issuer: string;
+}
+
+export interface TransactionStatusResult {
+  status: 'mined_success' | 'mined_reverted' | 'pending' | 'not_found';
+  blockNumber?: number;
+  transactionHash: string;
+  errorMessage?: string;
+}
+
 export class BlockchainService {
   private rpcUrl: string;
   private privateKey: string;
@@ -111,10 +126,13 @@ export class BlockchainService {
 
   /**
    * Register a product's deterministic authenticity hash on the Ethereum Sepolia smart contract.
+   * Accepts an optional onBroadcast callback to persist the transaction hash immediately
+   * upon broadcast to prevent losing in-flight hashes if confirmation times out.
    */
   public async registerProduct(
     productId: string,
-    productHash: string
+    productHash: string,
+    onBroadcast?: (txHash: string) => Promise<void> | void
   ): Promise<RegisterProductResult> {
     if (!this.isConfigured() || !this.contract) {
       throw new Error('Blockchain service is not configured');
@@ -139,8 +157,24 @@ export class BlockchainService {
       // Step 2: Send transaction to Ethereum Sepolia
       const tx = await this.contract.registerProduct(productId, productHash);
       
+      // Persist transaction hash immediately upon broadcast before waiting for receipt
+      if (onBroadcast && tx?.hash) {
+        try {
+          await onBroadcast(tx.hash);
+        } catch (cbErr) {
+          console.warn(`[blockchainService] onBroadcast callback failed for ${productId}:`, cbErr);
+        }
+      }
+
       // Step 3: Wait for transaction confirmation
-      const receipt = await tx.wait();
+      let receipt: any = null;
+      try {
+        receipt = await tx.wait();
+      } catch (waitErr: any) {
+        // Attach transaction hash so callers never lose the in-flight hash on timeout/error
+        waitErr.transactionHash = tx?.hash;
+        throw waitErr;
+      }
 
       return {
         alreadyRegistered: false,
@@ -160,8 +194,73 @@ export class BlockchainService {
         safeMsg = err.message.replace(/https?:\/\/[^\s]+/g, '[RPC_URL]').replace(/0x[a-fA-F0-9]{64}/g, '[PRIVATE_KEY]');
       }
 
-      throw new Error(safeMsg);
+      const wrappedErr: any = new Error(safeMsg);
+      if (err.transactionHash) {
+        wrappedErr.transactionHash = err.transactionHash;
+      }
+      if (err.code) {
+        wrappedErr.code = err.code;
+      }
+      if (err.reason) {
+        wrappedErr.reason = err.reason;
+      }
+      throw wrappedErr;
     }
+  }
+
+  /**
+   * Evaluates whether an error represents a definitive pre-broadcast failure
+   * (e.g. gas exhaustion, insufficient funds, execution reverted in simulation, missing configuration)
+   * where it is guaranteed that no transaction was broadcast to the network.
+   * If there is network ambiguity or timeout where broadcast may have succeeded, returns false.
+   */
+  public isDefinitePreBroadcastError(err: any): boolean {
+    if (!err) return false;
+    const msg = (err.message || '').toLowerCase();
+    const code = (err.code || '').toString().toUpperCase();
+
+    // Check for network/timeout ambiguities first
+    if (
+      code === 'TIMEOUT' ||
+      code === 'ETIMEDOUT' ||
+      code === 'ECONNRESET' ||
+      code === 'ECONNREFUSED' ||
+      code === 'ENOTFOUND' ||
+      code === 'NETWORK_ERROR' ||
+      code === 'SERVER_ERROR' ||
+      msg.includes('timeout') ||
+      msg.includes('etimedout') ||
+      msg.includes('econnreset') ||
+      msg.includes('econnrefused') ||
+      msg.includes('socket hang up') ||
+      msg.includes('network') ||
+      msg.includes('connection') ||
+      msg.includes('fetch failed') ||
+      msg.includes('bad gateway') ||
+      msg.includes('502') ||
+      msg.includes('503') ||
+      msg.includes('504')
+    ) {
+      return false; // Ambiguous: transaction may have reached the RPC and been broadcast!
+    }
+
+    // Definitive failures that prevent broadcast
+    if (
+      code === 'INSUFFICIENT_FUNDS' ||
+      msg.includes('insufficient funds') ||
+      msg.includes('gas exhaustion') ||
+      code === 'CALL_EXCEPTION' ||
+      msg.includes('execution reverted') ||
+      code === 'INVALID_ARGUMENT' ||
+      msg.includes('not configured') ||
+      msg.includes('missing rpc') ||
+      msg.includes('private key')
+    ) {
+      return true;
+    }
+
+    // Default to ambiguous (false) to prevent premature failed status or double-broadcast
+    return false;
   }
 
   /**
@@ -234,6 +333,149 @@ export class BlockchainService {
         timestamp: Number(timestamp),
         issuer
       };
+    } catch (err: any) {
+      throw new Error(this.sanitizeError(err));
+    }
+  }
+
+  /**
+   * Read-only query for transaction receipt and status on Ethereum Sepolia.
+   * Distinguishes between mined_success (status 1), mined_reverted (status 0),
+   * pending (in mempool), and not_found (unmined/dropped).
+   */
+  public async getTransactionStatus(txHash: string): Promise<TransactionStatusResult> {
+    if (!txHash || !txHash.startsWith('0x') || txHash.length !== 66) {
+      return { status: 'not_found', transactionHash: txHash };
+    }
+
+    if (!this.provider && this.rpcUrl) {
+      try {
+        this.provider = new ethers.JsonRpcProvider(this.rpcUrl);
+      } catch (err: any) {
+        throw new Error(this.sanitizeError(err));
+      }
+    }
+
+    if (!this.provider) {
+      throw new Error('Blockchain provider is not configured');
+    }
+
+    try {
+      const receipt = await this.provider.getTransactionReceipt(txHash);
+
+      if (receipt) {
+        if (receipt.status === 1) {
+          return {
+            status: 'mined_success',
+            blockNumber: Number(receipt.blockNumber),
+            transactionHash: txHash
+          };
+        } else {
+          return {
+            status: 'mined_reverted',
+            blockNumber: Number(receipt.blockNumber),
+            transactionHash: txHash
+          };
+        }
+      }
+
+      // If no receipt yet, check if transaction is known in the mempool
+      const tx = await this.provider.getTransaction(txHash);
+      if (tx) {
+        return {
+          status: 'pending',
+          transactionHash: txHash
+        };
+      }
+
+      return {
+        status: 'not_found',
+        transactionHash: txHash
+      };
+    } catch (err: any) {
+      throw new Error(this.sanitizeError(err));
+    }
+  }
+
+  /**
+   * Query past ProductRegistered event logs to recover the genuine transaction hash and block number.
+   * Matches the exact productId and validates productHash against intended record.
+   */
+  public async getProductRegistrationEvent(
+    productId: string,
+    expectedProductHash?: string,
+    fromBlock: number = 0,
+    toBlock: number | string = 'latest'
+  ): Promise<ProductRegistrationEventResult | null> {
+    const contract = this.getReadOnlyContract();
+    if (!contract) {
+      throw new Error('Blockchain read service is not configured');
+    }
+
+    try {
+      const filter = contract.filters.ProductRegistered(productId.trim());
+      const events = await contract.queryFilter(filter, fromBlock, toBlock);
+
+      if (!events || events.length === 0) {
+        return null;
+      }
+
+      const expectedTopic1 = ethers.keccak256(ethers.toUtf8Bytes(productId.trim()));
+      const normalizedExpectedHash = expectedProductHash ? expectedProductHash.toLowerCase().trim() : null;
+
+      const matchingEvents: ProductRegistrationEventResult[] = [];
+
+      for (const event of events) {
+        const log = event as any;
+        const txHash = log.transactionHash;
+        const blockNum = Number(log.blockNumber);
+
+        if (!txHash || isNaN(blockNum)) {
+          continue; // Skip malformed log entry
+        }
+
+        let eventProductHash: string | null = null;
+        let eventTimestamp = 0;
+        let eventIssuer = '';
+
+        if (log.args) {
+          eventProductHash = log.args.productHash || log.args[1];
+          eventTimestamp = log.args.timestamp ? Number(log.args.timestamp) : 0;
+          eventIssuer = log.args.issuer || log.args[3] || '';
+        } else if (log.topics && log.topics.length >= 3) {
+          eventProductHash = log.topics[2];
+        }
+
+        if (!eventProductHash) {
+          continue;
+        }
+
+        // Verify topic 1 matches keccak256(productId) if topics are available
+        if (log.topics && log.topics[1] && log.topics[1].toLowerCase() !== expectedTopic1.toLowerCase()) {
+          continue;
+        }
+
+        // Verify hash matches expected hash if provided
+        if (normalizedExpectedHash && eventProductHash.toLowerCase().trim() !== normalizedExpectedHash) {
+          continue;
+        }
+
+        matchingEvents.push({
+          transactionHash: txHash,
+          blockNumber: blockNum,
+          productHash: eventProductHash,
+          timestamp: eventTimestamp,
+          issuer: eventIssuer
+        });
+      }
+
+      if (matchingEvents.length === 0) {
+        return null;
+      }
+
+      // If multiple events found, order by blockNumber descending and return the latest
+      matchingEvents.sort((a, b) => b.blockNumber - a.blockNumber);
+      return matchingEvents[0];
     } catch (err: any) {
       throw new Error(this.sanitizeError(err));
     }

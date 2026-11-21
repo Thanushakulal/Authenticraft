@@ -6,12 +6,7 @@ import mongoose from 'mongoose';
 export const seedAdminUser = async (): Promise<void> => {
   try {
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@authenticraft.org').toLowerCase().trim();
-    let adminUser = await Artisan.findOne({
-      $or: [
-        { email: adminEmail },
-        { role: 'admin' }
-      ]
-    });
+    let adminUser = await Artisan.findOne({ email: adminEmail });
 
     if (!adminUser) {
       const plainPassword = process.env.ADMIN_PASSWORD || 'Admin@123456';
@@ -30,7 +25,30 @@ export const seedAdminUser = async (): Promise<void> => {
       });
 
       await adminUser.save();
-      console.log(`✅ [Seed] Default GI Admin account initialized: ${adminEmail}`);
+      console.log(`✅ [Seed] Primary GI Admin account initialized: ${adminEmail}`);
+    }
+
+    // Seed Additional/Secondary GI Admin account
+    const secondaryAdminEmail = (process.env.SECONDARY_ADMIN_EMAIL || 'admin2@authenticraft.org').toLowerCase().trim();
+    let secondaryAdminUser = await Artisan.findOne({ email: secondaryAdminEmail });
+
+    if (!secondaryAdminUser) {
+      const plainSecondaryPassword = process.env.SECONDARY_ADMIN_PASSWORD || 'Admin2@123456';
+      const secondarySalt = await bcrypt.genSalt(10);
+      const secondaryPasswordHash = await bcrypt.hash(plainSecondaryPassword, secondarySalt);
+
+      secondaryAdminUser = new Artisan({
+        fullName: process.env.SECONDARY_ADMIN_NAME || 'GI Authority Deputy Inspector',
+        email: secondaryAdminEmail,
+        phone: process.env.SECONDARY_ADMIN_PHONE || '+91 99999 88888',
+        passwordHash: secondaryPasswordHash,
+        preferredLanguage: 'English',
+        role: 'admin',
+        isApproved: true
+      });
+
+      await secondaryAdminUser.save();
+      console.log(`✅ [Seed] Secondary GI Admin account initialized: ${secondaryAdminEmail}`);
     }
 
     // Seed test product 68f1807d92f9b1c70e2815a1 if missing in current DB instance
@@ -40,7 +58,7 @@ export const seedAdminUser = async (): Promise<void> => {
     if (!existingProd) {
       const demoProd = new Product({
         _id: new mongoose.Types.ObjectId(prodId),
-        artisanId: adminUser._id,
+        artisanId: adminUser ? adminUser._id : (secondaryAdminUser ? secondaryAdminUser._id : new mongoose.Types.ObjectId('68f1807d92f9b1c70e2815a0')),
         productName: 'Channapatna Royal Lacware Rocking Horse',
         giCategory: 'Wooden Toys & Craft',
         placeOfOrigin: 'Channapatna, Karnataka',
